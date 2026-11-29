@@ -268,3 +268,69 @@ body.hy-pin-locked #app,body.hy-pin-locked #modal-root,body.hy-pin-locked #tour-
 
 /* Hesabyar 2.4.4 | Persian calendar picker for cheque dates */
 .check-jalali-field{position:relative;min-width:0}.check-jalali-entry{display:flex;gap:8px;align-items:stretch}.check-jalali-input{min-width:0;flex:1;text-align:center;font-variant-numeric:tabular-nums;direction:ltr;letter-spacing:.3px}.check-jalali-input[aria-invalid="true"]{border-color:var(--red)}.check-jalali-trigger{display:flex;align-items:center;justify-content:center;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:11px}.check-jalali-hint{margin-top:7px;font-size:10px;color:var(--muted);line-height:1.6}.check-jalali-calendar{position:relative;z-index:30;border:1px solid var(--line);border-radius:15px;background:var(--panel);box-shadow:0 14px 32px rgba(8,18,36,.14);padding:12px;margin-top:9px;width:100%;max-width:340px;direction:rtl}.check-jalali-calendar[hidden]{display:none!important}.check-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}.check-calendar-head strong{font-size:13px;font-weight:850;color:var(--text)}.check-calendar-nav{width:34px;height:34px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--text);cursor:pointer}.check-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center}.check-calendar-weekday{color:var(--muted);font-size:10px;font-weight:750;padding:7px 0}.check-calendar-empty{min-height:35px}.check-calendar-day{aspect-ratio:1;min-width:0;min-height:32px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text);cursor:pointer;font-size:12px;font-weight:750}.check-calendar-day:hover{border-color:var(--accent);background:var(--panel2)}.check-calendar-day.today{border-color:var(--accent)}.check-calendar-day.selected{background:var(--accent);color:#fff}.check-calendar-footer{display:flex;justify-content:space-between;margin-top:10px;gap:10px}.check-calendar-footer .btn{font-size:11px}@media(max-width:540px){.check-jalali-calendar{max-width:none}.check-calendar-day{min-height:38px}.check-jalali-entry .field{font-size:16px}}
+
+
+/* HESABYAR 2.5 / Visual Experience — theme-adaptive, performance-conscious */
+body{--hy-ease:cubic-bezier(.2,.82,.24,1);--hy-duration:240ms}
+body[data-fx=full]{--hy-duration:420ms}
+body[data-fx=subtle]{--hy-duration:180ms}
+body[data-fx=off]{--hy-duration:0ms}
+body[data-fx]:not([data-fx=off]) .page-entry{animation:hy-enter var(--hy-duration) var(--hy-ease) both}
+@keyframes hy-enter{from{opacity:0;transform:translate3d(0,11px,0)}to{opacity:1;transform:none}}
+body[data-fx=full] .hero::after{content:'';position:absolute;inset:-70%;pointer-events:none;z-index:0;opacity:.35;background:conic-gradient(from 90deg,transparent 0deg,transparent 125deg,color-mix(in srgb,var(--accent) 37%,transparent) 170deg,transparent 200deg,transparent 360deg);animation:hy-hero-light 18s linear infinite}
+body[data-fx=full] .hero-main,body[data-fx=full] .hero-currency{z-index:2}
+@keyframes hy-hero-light{to{transform:rotate(360deg)}}
+body[data-fx=full] .hero{box-shadow:0 24px 52px color-mix(in srgb,var(--accent) 17%,transparent),0 2px 0 rgba(255,255,255,.04) inset}
+body[data-fx=full] .panel,body[data-fx=full] .stat-card,body[data-fx=full] .account-tile{box-shadow:var(--shadow),0 1px 0 color-mix(in srgb,var(--accent) 5%,transparent) inset}
+body[data-fx]:not([data-fx=off]) .stat-card,body[data-fx]:not([data-fx=off]) .panel,body[data-fx]:not([data-fx=off]) .goal-card{transition:box-shadow var(--hy-duration) var(--hy-ease),border-color var(--hy-duration) var(--hy-ease),transform var(--hy-duration) var(--hy-ease)}
+@media(hover:hover) and (pointer:fine){body[data-fx=full] .stat-card:hover,body[data-fx=full] .goal-card:hover{transform:translate3d(0,-3px,0);box-shadow:0 18px 35px color-mix(in srgb,var(--accent) 13%,transparent)}body[data-fx]:not([data-fx=off]) .btn:not(:disabled):hover,body[data-fx]:not([data-fx=off]) .nav-item:hover{transform:translateY(-1px)}}
+body[data-fx]:not([data-fx=off]) .btn,body[data-fx]:not([data-fx=off]) .nav-item,body[data-fx]:not([data-fx=off]) .theme-option{transition:transform var(--hy-duration) var(--hy-ease),background var(--hy-duration) ease,border-color var(--hy-duration) ease}
+body[data-fx]:not([data-fx=off]) .btn:not(:disabled):active{transform:scale(.985)}
+body[data-fx]:not([data-fx=off]) .modal{animation:hy-modal var(--hy-duration) var(--hy-ease) both}
+@keyframes hy-modal{from{opacity:0;transform:translateY(15px) scale(.985)}to{opacity:1;transform:none}}
+body[data-fx=full] .chart-bar{animation:hy-bar-grow 850ms var(--hy-ease) both;transform-origin:center bottom}
+body[data-fx=subtle] .chart-bar{animation:hy-bar-grow 440ms var(--hy-ease) both;transform-origin:center bottom}
+@keyframes hy-bar-grow{from{transform:scaleY(.12);opacity:.5}to{transform:scaleY(1);opacity:1}}
+body[data-fx=full] .goal-chart-line{stroke-dasharray:1200;stroke-dashoffset:1200;animation:hy-draw-line 1.25s var(--hy-ease) forwards}
+body[data-fx=subtle] .goal-chart-line{stroke-dasharray:1200;stroke-dashoffset:1200;animation:hy-draw-line .65s var(--hy-ease) forwards}
+@keyframes hy-draw-line{to{stroke-dashoffset:0}}
+body[data-fx]:not([data-fx=off]) .progress-fill{animation:hy-progress .7s var(--hy-ease) both;transform-origin:right center}
+@keyframes hy-progress{from{transform:scaleX(.02)}to{transform:scaleX(1)}}
+.goal-balance-visual{display:flex;align-items:center;justify-content:space-between;gap:15px}
+.goal-balance-visual>div:first-child{min-width:0;flex:1}
+.goal-balance-visual .v24-main-amount{overflow-wrap:anywhere}
+.goal-ring{height:104px;width:104px;min-width:104px;position:relative;isolation:isolate}
+.goal-ring svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.goal-ring circle{fill:none;stroke-width:8}
+.goal-ring-track{stroke:var(--panel3)}
+.goal-ring-value{stroke:var(--accent);stroke-linecap:round}
+.goal-ring-complete .goal-ring-value{stroke:var(--green)}
+.goal-ring-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;text-align:center}
+.goal-ring-label b{font-size:20px;font-weight:900;line-height:1.3;color:var(--text)}
+.goal-ring-label small{font-size:9px;color:var(--muted)}
+body[data-fx=full] .goal-ring-value{animation:hy-ring-full 1.2s var(--hy-ease) both}
+body[data-fx=subtle] .goal-ring-value{animation:hy-ring-full .65s var(--hy-ease) both}
+@keyframes hy-ring-full{from{stroke-dashoffset:276.46}to{stroke-dashoffset:var(--hy-ring-offset)}}
+.goal-achieved{border-color:color-mix(in srgb,var(--green) 27%,var(--line));position:relative;overflow:hidden}
+body[data-fx=full] .goal-achieved::after{content:'';pointer-events:none;position:absolute;inset:0;background:linear-gradient(115deg,transparent 38%,color-mix(in srgb,var(--green) 8%,transparent) 50%,transparent 62%);transform:translateX(125%);animation:hy-achieved-once 1.3s var(--hy-ease) .1s both}
+@keyframes hy-achieved-once{to{transform:translateX(-125%)}}
+.hy-fx-selector{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px}
+.hy-fx-choice{text-align:start;min-height:86px;border:1px solid var(--line);border-radius:14px;padding:13px 14px;background:var(--panel2);color:var(--text);position:relative;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;transition:border-color .18s,background .18s,transform .18s}
+.hy-fx-choice strong{font-size:13px;font-weight:850}
+.hy-fx-choice small{font-size:10px;color:var(--muted)}
+.hy-fx-choice.selected{border-color:var(--accent);background:var(--accent-faint)}
+.hy-fx-choice.selected>svg{position:absolute;left:10px;top:9px;color:var(--accent)}
+.hy-fx-choice:focus-visible{outline-offset:3px}
+.hy-feedback{display:flex;align-items:center;gap:10px}
+.hy-feedback-success{border:1px solid color-mix(in srgb,var(--green) 36%,transparent)}
+.hy-feedback-error{border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.hy-feedback-mark{width:29px;height:29px;flex-shrink:0;display:grid;place-items:center;border-radius:50%;background:var(--green);color:#fff}
+body[data-fx]:not([data-fx=off]) .hy-feedback{animation:hy-toast .3s var(--hy-ease) both}
+body[data-fx=full] .hy-feedback-mark{animation:hy-check-pop .4s var(--hy-ease) both}
+@keyframes hy-toast{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes hy-check-pop{from{transform:scale(.65)}to{transform:scale(1)}}
+@media(max-width:630px){.hy-fx-selector{grid-template-columns:1fr}.hy-fx-choice{min-height:62px}.goal-ring{width:89px;height:89px;min-width:89px}.goal-ring-label b{font-size:17px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}*,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}body[data-fx=full] .hero::after{display:none!important}}
+body[data-fx=off] .hero::after,body[data-fx=off] .goal-achieved::after{display:none!important}
+body[data-fx=off] .page-entry,body[data-fx=off] .goal-chart-line,body[data-fx=off] .chart-bar,body[data-fx=off] .progress-fill,body[data-fx=off] .goal-ring-value,body[data-fx=off] .modal{animation:none!important;transition:none!important}
+@media print{body .hero::after,body .goal-achieved::after{display:none!important}body .goal-ring-value,body .goal-chart-line,body .progress-fill{animation:none!important}body .hy-visual-settings{display:none!important}}
