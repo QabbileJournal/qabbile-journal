@@ -350,3 +350,21 @@ body[data-theme=velvet][data-fx=full] .hero::after,body[data-theme=violet][data-
 
 /* Print reports in light ink even when a new dark theme is selected. */
 @media print{body[data-theme=velvet],body[data-theme=violet]{color-scheme:light;--bg:#fff;--sidebar:#fff;--panel:#fff;--panel2:#fafafa;--panel3:#f0f0f0;--text:#171717;--muted:#555;--subtle:#666;--line:#ddd;--accent:#284a86;--accent2:#284a86;--accent-faint:#eef2f7;--green:#126c54;--red:#b34345;--yellow:#8f672a;background:#fff;color:#111}}
+
+/* Hesabyar 2.5.3 — calendar choice, accessible selectors and touch-friendly date entry */
+.hy-calendar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0}
+.hy-calendar-option{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:86px;gap:8px;border:1px solid var(--line);border-radius:16px;padding:15px 14px;background:var(--panel2);color:var(--text);cursor:pointer;text-align:start;transition:border-color .16s,background .16s,transform .16s}
+.hy-calendar-option:hover{border-color:var(--accent)}.hy-calendar-option:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hy-calendar-option.is-selected{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.hy-calendar-option strong{font-size:14px;font-weight:850}.hy-calendar-option small{font-size:11px;color:var(--muted);line-height:1.7}
+.hy-calendar-option svg{position:absolute;inset-inline-end:12px;top:12px;color:var(--accent)}
+.hy-calendar-widget{position:relative;min-width:0;width:100%}.hy-calendar-entry{display:flex;gap:7px;align-items:stretch;min-width:0}
+.hy-calendar-entry .field{min-width:0;flex:1;font-variant-numeric:tabular-nums;text-align:center}
+.hy-calendar-trigger{display:flex;align-items:center;gap:5px;justify-content:center;flex:0 0 auto;white-space:nowrap;padding:8px 11px!important;font-size:11px!important}
+.hy-calendar-hint{min-height:18px;font-size:10px;color:var(--muted);margin-top:5px;line-height:1.75}
+.hy-calendar-popup{position:relative;z-index:4;margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 26px rgba(0,0,0,.08);padding:12px;min-width:0;width:100%;max-width:360px}
+.hy-calendar-popup[hidden]{display:none!important}.hy-calendar-popup .check-calendar-grid{direction:ltr}
+.hy-calendar-popup .check-calendar-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.hy-calendar-popup .check-calendar-day{min-width:0}.hy-calendar-popup button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media(max-width:660px){.hy-calendar-options{grid-template-columns:1fr;gap:9px}.hy-calendar-option{min-height:68px}.hy-calendar-entry{flex-wrap:wrap}.hy-calendar-trigger{min-height:40px}.hy-calendar-popup{max-width:100%}}
+@media print{.hy-calendar-trigger,.hy-calendar-popup{display:none!important}}
