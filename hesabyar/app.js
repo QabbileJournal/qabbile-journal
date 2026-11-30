@@ -1,7 +1,8 @@
-/* حساب‌یار ۲.۶ — نرخ‌های خودکار بازار آزاد با پشتیبان دستی؛ بدون تغییر دفتر حسابداری */
+/* حساب‌یار ۲.۶.۴ — تابلوی نرخ ۳۴ ارز با به‌روزرسانی خودکار؛ بدون تغییر دفتر حسابداری */
 (()=>{'use strict';
 const DB_NAME='hesabyar_local_v1', STORE='data', KEY='ledger';
-const CURRENCIES={IRT:'تومان',IRR:'ریال',USD:'دلار',USDT:'تتر',EUR:'یورو',AED:'درهم',AFN:'افغانی'};
+const WORLD_FIAT=["USD","EUR","GBP","CHF","JPY","CNY","CAD","AUD","NZD","SEK","NOK","DKK","SGD","HKD","KRW","INR","TRY","SAR","AED","QAR","KWD","ZAR","BRL","MXN","RUB","PLN","THB","IDR","AFN","PKR","IQD"];
+const CURRENCIES={IRT:'تومان',IRR:'ریال',USDT:'تتر',USD:'دلار آمریکا',EUR:'یورو',GBP:'پوند انگلیس',CHF:'فرانک سوئیس',JPY:'ین ژاپن',CNY:'یوان چین',CAD:'دلار کانادا',AUD:'دلار استرالیا',NZD:'دلار نیوزیلند',SEK:'کرون سوئد',NOK:'کرون نروژ',DKK:'کرون دانمارک',SGD:'دلار سنگاپور',HKD:'دلار هنگ‌کنگ',KRW:'وون کره جنوبی',INR:'روپیه هند',TRY:'لیر ترکیه',SAR:'ریال عربستان',AED:'درهم امارات',QAR:'ریال قطر',KWD:'دینار کویت',ZAR:'راند آفریقای جنوبی',BRL:'رئال برزیل',MXN:'پزوی مکزیک',RUB:'روبل روسیه',PLN:'زلوتی لهستان',THB:'بات تایلند',IDR:'روپیه اندونزی',AFN:'افغانی افغانستان',PKR:'روپیه پاکستان',IQD:'دینار عراق'};
 const ACCOUNT_TYPES={bank:'حساب بانکی',cash:'وجه نقد',wallet:'کیف پول دیجیتال',other:'سایر'};
 const TX_TYPES={income:'درآمد',expense:'هزینه',transfer:'انتقال بین حساب‌ها',capital_in:'ورودی غیر درآمدی',capital_out:'خروجی غیر هزینه‌ای'};
 const CHECK_STATUSES={pending:'در انتظار',cleared:'وصول / پاس‌شده',bounced:'برگشتی',cancelled:'باطل‌شده'};
@@ -50,8 +51,9 @@ const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+
 const currentTime=()=>new Date().toTimeString().slice(0,5);
 const PERSIAN_MONTHS=['فروردین','اردیبهشت','خرداد','تیر','مرداد','شهریور','مهر','آبان','آذر','دی','بهمن','اسفند'];
 const locale=()=>state.data?.settings?.language==='en'?'en':'fa';
-const localizedCurrency=c=>locale()==='en'?(window.HY_I18N?.translate(CURRENCIES[c]||c)||c):(CURRENCIES[c]||c);
-const localize=root=>{document.documentElement.lang=locale();document.documentElement.dir=locale()==='en'?'ltr':'rtl';document.title=locale()==='en'?'Hesabyar 2.6 | Qabbile Finance Studio':'حساب‌یار ۲.۶ | استودیوی مالی قبیله';window.HY_I18N?.apply(root,locale());};
+const localizedCurrency=c=>locale()==='en'?(CURRENCY_EN[c]||window.HY_I18N?.translate(CURRENCIES[c]||c)||c):(CURRENCIES[c]||c);
+const CURRENCY_EN={IRT:'Toman',IRR:'Iranian Rial',USDT:'Tether',USD:'US Dollar',EUR:'Euro',GBP:'British Pound',CHF:'Swiss Franc',JPY:'Japanese Yen',CNY:'Chinese Yuan',CAD:'Canadian Dollar',AUD:'Australian Dollar',NZD:'New Zealand Dollar',SEK:'Swedish Krona',NOK:'Norwegian Krone',DKK:'Danish Krone',SGD:'Singapore Dollar',HKD:'Hong Kong Dollar',KRW:'South Korean Won',INR:'Indian Rupee',TRY:'Turkish Lira',SAR:'Saudi Riyal',AED:'UAE Dirham',QAR:'Qatari Riyal',KWD:'Kuwaiti Dinar',ZAR:'South African Rand',BRL:'Brazilian Real',MXN:'Mexican Peso',RUB:'Russian Ruble',PLN:'Polish Zloty',THB:'Thai Baht',IDR:'Indonesian Rupiah',AFN:'Afghan Afghani',PKR:'Pakistani Rupee',IQD:'Iraqi Dinar'};
+const localize=root=>{document.documentElement.lang=locale();document.documentElement.dir=locale()==='en'?'ltr':'rtl';document.title=locale()==='en'?'Hesabyar 2.6.4 | Qabbile Finance Studio':'حساب‌یار ۲.۶.۴ | استودیوی مالی قبیله';window.HY_I18N?.apply(root,locale());};
 const jalaliParts=(date)=>{const d=new Date(date+'T12:00:00');const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d);const find=t=>Number(parts.find(x=>x.type===t)?.value);return {year:find('year'),month:find('month'),day:find('day')}};
 const jalaliKey=date=>{const j=jalaliParts(date);return `${j.year}-${String(j.month).padStart(2,'0')}`};
 const monthNow=()=>calendarMonthKey(today());
@@ -260,75 +262,141 @@ function checkJalaliAction(a){
  hidden.value=iso;visible.value=checkJalaliCompact(iso);checkJalaliSync(visible);checkJalaliCloseCalendars();
 }
 const fmtMonth=(key)=>{const [y,m]=String(key).split('-').map(Number);return `${calendarMonthName(y,m)} ${calendarDigits(y)}`};
-const PRECISION={IRT:0,IRR:0,USD:2,USDT:6,EUR:2,AED:2,AFN:2};
+const PRECISION={IRT:0,IRR:0,USDT:6,JPY:0,KRW:0,IDR:0,KWD:3,IQD:3};
 const money=(amount,cur='IRT')=>new Intl.NumberFormat(locale()==='en'?'en-US':'fa-IR',{maximumFractionDigits:PRECISION[cur]??2}).format(Number(amount)||0);
 const validCurrencyAmount=(amount,cur,allowNegative=false)=>Number.isFinite(amount)&&(allowNegative?Math.abs(amount)<1e15:validAmount(amount))&&!/[eE]/.test(String(amount))&&((String(amount).split('.')[1]||'').length<=(PRECISION[cur]??2));
 const amountLabel=(n,cur)=>`${money(n,cur)} <small>${esc(localizedCurrency(cur))}</small>`;
 const currencyOptions=(selected)=>Object.entries(CURRENCIES).map(([k,v])=>`<option value="${k}" ${selected===k?'selected':''}>${esc(localizedCurrency(k))} (${k})</option>`).join('');
 
-/* FX is presentation only: native ledger amounts never change. NerkhAra quotes IRT/toman
-   per one unit of currency (free-market reference, not executable prices). IRR=0.1 IRT.
-   Mode and cached auto quotes are persisted with the existing settings (manual rates remain intact). */
-const FX_EDITABLE=['USD','USDT','EUR','AED','AFN'];
+/* FX rates are ONLY presentation data; actual ledger entries remain in their own currencies.
+   IRT is toman; IRR = 0.1 IRT. Never use the international API's official IRR quote
+   as the Iranian free-market quote. Worldwide currencies use cross rates:
+   1 foreign unit = (USD/IRT free-market) / (USD/foreign exchange rate).
+   NerkhAra direct Tehran quotes override these estimates when available. */
+const FX_EDITABLE=[...WORLD_FIAT,'USDT'];
+const FX_FEATURED=['USD','USDT','EUR','AED','AFN','IQD'];
 const FX_PROVIDER='نرخ‌آرا';
 const FX_PROVIDER_URL='https://nerkhara.com/en/api/';
 const FX_FEED_URL='https://nerkhara.com/api/v1/latest.json';
+const FX_GLOBAL_PROVIDER='ExchangeRate-API';
+const FX_GLOBAL_PROVIDER_URL='https://www.exchangerate-api.com';
+const FX_GLOBAL_URL='https://open.er-api.com/v6/latest/USD';
 const FX_INTERVAL_MS=5*60*1000,FX_STALE_MS=2*60*60*1000;
-let fxRefreshInFlight=null,fxLastFetchAttempt=0,fxLiveError='';
+const FX_GLOBAL_INTERVAL_MS=4*60*60*1000,FX_GLOBAL_STALE_MS=36*60*60*1000;
+let fxRefreshInFlight=null,fxLastFetchAttempt=0,fxLastGlobalFetchAttempt=0,fxLiveError='';
 const fxMode=()=>state.data?.settings?.fxMode==='manual'?'manual':'auto';
 const safeFxRate=value=>{const n=Number(value);return Number.isFinite(n)&&n>0&&n<1e15?n:null;};
 const fxManualQuote=cur=>safeFxRate(state.data?.settings?.fxToIRT?.[cur]);
-const fxAutoQuote=cur=>safeFxRate(state.data?.settings?.fxAutoToIRT?.[cur]);
+const fxSourceDateValue=str=>{if(typeof str!=='string'||!str)return null;const normalized=/[zZ]|[+-]\d\d:?\d\d$/.test(str)?str:str+'Z';const ms=Date.parse(normalized);return Number.isFinite(ms)?ms:null;};
+const fxDirectQuote=cur=>safeFxRate(state.data?.settings?.fxAutoToIRT?.[cur]);
+const fxGlobalRate=cur=>safeFxRate(state.data?.settings?.fxGlobalUsdRates?.[cur]);
+const fxGlobalUpdated=()=>fxSourceDateValue(state.data?.settings?.fxGlobalUpdatedAt);
+const fxSourceKind=cur=>fxDirectQuote(cur)?'direct':WORLD_FIAT.includes(cur)&&cur!=='USD'&&fxGlobalRate(cur)&&(fxDirectQuote('USD')||fxManualQuote('USD'))?'cross':'none';
+const fxAutoQuote=cur=>{
+ const direct=fxDirectQuote(cur);if(direct!==null)return direct;
+ if(!WORLD_FIAT.includes(cur)||cur==='USD')return null;
+ const usdInToman=fxDirectQuote('USD')??fxManualQuote('USD');
+ const targetPerUSD=fxGlobalRate(cur);
+ return usdInToman!==null&&targetPerUSD!==null?safeFxRate(usdInToman/targetPerUSD):null;
+};
 const fxQuote=cur=>cur==='IRT'?1:cur==='IRR'?0.1:(fxMode()==='auto'?(fxAutoQuote(cur)??fxManualQuote(cur)):fxManualQuote(cur));
 const fxHasManualFallback=()=>fxMode()==='auto'&&FX_EDITABLE.some(c=>!fxAutoQuote(c)&&fxManualQuote(c));
-const fxSourceDateValue=str=>{if(typeof str!=='string'||!str)return null;const normalized=/[zZ]|[+-]\d\d:?\d\d$/.test(str)?str:str+'Z';const ms=Date.parse(normalized);return Number.isFinite(ms)?ms:null;};
+const fxRateTime=cur=>{const settings=state.data?.settings||{};
+ if(fxSourceKind(cur)==='direct')return settings.fxAutoTimes?.[cur]||null;
+ if(fxSourceKind(cur)==='cross'){
+  const global=fxGlobalUpdated(),usd=fxDirectQuote('USD')?fxSourceDateValue(settings.fxAutoTimes?.USD):null;
+  return global!==null?new Date(usd!==null?Math.min(global,usd):global).toISOString():null;
+ }
+ return null;
+};
+const fxRateIsStale=cur=>{
+ const settings=state.data?.settings||{},now=Date.now(),kind=fxSourceKind(cur);
+ if(kind==='direct'){
+  const updated=fxSourceDateValue(settings.fxAutoTimes?.[cur]);
+  return settings.fxAutoStale?.[cur]===true||updated===null||now-updated>FX_STALE_MS;
+ }
+ if(kind==='cross'){
+  const global=fxGlobalUpdated(),usd=fxDirectQuote('USD')?fxSourceDateValue(settings.fxAutoTimes?.USD):null;
+  return global===null||now-global>FX_GLOBAL_STALE_MS||(usd!==null&&(now-usd>FX_STALE_MS||settings.fxAutoStale?.USD===true));
+ }
+ return false;
+};
 function fxSourceStatus(){
- const settings=state.data?.settings||{};
  if(fxMode()==='manual')return {label:'نرخ دستی',stale:false,age:null,source:'manual'};
- const updated=FX_EDITABLE.map(c=>fxAutoQuote(c)?fxSourceDateValue(settings.fxAutoTimes?.[c]):null).filter(x=>x!==null);
- if(!updated.length)return {label:'هنوز نرخ آنلاین دریافت نشده',stale:true,age:null,source:'none'};
- const oldest=Math.min(...updated),age=Math.max(0,Date.now()-oldest),providerStale=FX_EDITABLE.some(c=>fxAutoQuote(c)&&settings.fxAutoStale?.[c]===true);
- return {label:providerStale||age>FX_STALE_MS?'نرخ آنلاین قدیمی':'نرخ آنلاین',stale:providerStale||age>FX_STALE_MS,age,source:'auto',oldest};
+ const current=FX_EDITABLE.filter(c=>fxAutoQuote(c)!==null);
+ if(!current.length){const global=fxGlobalUpdated();if(global!==null)return {label:'نرخ جهانی موجود است؛ نرخ دلار آزاد برای تبدیل به تومان لازم است',stale:Date.now()-global>FX_GLOBAL_STALE_MS,age:Date.now()-global,source:'global'};return {label:'هنوز نرخ آنلاین دریافت نشده',stale:true,age:null,source:'none'};}
+ const times=current.map(fxRateTime).map(fxSourceDateValue).filter(v=>v!==null);
+ const age=times.length?Math.max(0,Date.now()-Math.min(...times)):null;
+ const stale=current.some(fxRateIsStale);
+ return {label:stale?'برخی نرخ‌ها قدیمی‌اند':'نرخ‌های آنلاین و ترکیبی',stale,age,source:'auto',oldest:times.length?Math.min(...times):null};
 }
 function fxUpdatedLabel(value){const ms=fxSourceDateValue(value);return ms===null?'نامشخص':new Intl.DateTimeFormat(locale()==='en'?'en-GB':'fa-IR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(ms));}
+async function fxGetJson(url,controller){const response=await fetch(url,{method:'GET',cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('پاسخ '+response.status);return response.json();}
 async function refreshFxRates({force=false,silent=true}={}){
  if(!state.data||state.locked||fxMode()!=='auto')return;
  if(fxRefreshInFlight)return fxRefreshInFlight;
- if(!force&&Date.now()-fxLastFetchAttempt<FX_INTERVAL_MS)return;
- fxLastFetchAttempt=Date.now();
+ const now=Date.now();
+ const localDue=force||now-fxLastFetchAttempt>=FX_INTERVAL_MS;
+ const globalDue=(now-fxLastGlobalFetchAttempt>=FX_GLOBAL_INTERVAL_MS)&&
+  (!state.data.settings.fxGlobalReceivedAt||now-fxSourceDateValue(state.data.settings.fxGlobalReceivedAt)>=FX_GLOBAL_INTERVAL_MS);
+ // The free international feed updates once daily; force does NOT bypass its cooldown.
+ if(!localDue&&!globalDue)return;
+ if(localDue)fxLastFetchAttempt=now;
+ if(globalDue)fxLastGlobalFetchAttempt=now;
  fxRefreshInFlight=(async()=>{
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),12000);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+  const responses=await Promise.allSettled([
+   localDue?fxGetJson(FX_FEED_URL,controller):Promise.resolve(null),
+   globalDue?fxGetJson(FX_GLOBAL_URL,controller):Promise.resolve(null)
+  ]);
+  const settings=state.data.settings;let gotLocal=false,gotGlobal=false;const errors=[];
   try{
-   const response=await fetch(FX_FEED_URL,{method:'GET',cache:'no-store',signal:controller.signal});
-   if(!response.ok)throw Error('پاسخ '+response.status);
-   const data=await response.json();
-   if(!data||data.api!=='nerkhara/v1'||!Array.isArray(data.items))throw Error('ساختار داده منبع تغییر کرده است.');
-   const mapped={},times={},changes={},stale={};
-   for(const item of data.items){
-    const currency=String(item?.id||'').toUpperCase();
-    if(!FX_EDITABLE.includes(currency)||item.unit!=='IRT'||typeof item.price!=='number')continue;
-    const rate=safeFxRate(item.price),updated=fxSourceDateValue(item.updated_utc);
-    if(rate===null||updated===null||updated>Date.now()+24*60*60*1000)continue;
-    mapped[currency]=rate;
-    times[currency]=new Date(updated).toISOString();
-    stale[currency]=item.stale===true;
-    if(typeof item.change_pct==='number'&&Number.isFinite(item.change_pct))changes[currency]=item.change_pct;
+   if(localDue){
+    const response=responses[0];
+    if(response.status==='fulfilled'){
+     const data=response.value;
+     if(data?.api==='nerkhara/v1'&&Array.isArray(data.items)){
+      const mapped={},times={},changes={},stale={};
+      for(const item of data.items){
+       const currency=String(item?.id||'').toUpperCase();
+       if(!FX_EDITABLE.includes(currency)||item.unit!=='IRT'||typeof item.price!=='number')continue;
+       const rate=safeFxRate(item.price),updated=fxSourceDateValue(item.updated_utc);
+       if(rate===null||updated===null||updated>Date.now()+24*60*60*1000)continue;
+       mapped[currency]=rate;times[currency]=new Date(updated).toISOString();
+       stale[currency]=item.stale===true;
+       if(typeof item.change_pct==='number'&&Number.isFinite(item.change_pct))changes[currency]=item.change_pct;
+      }
+      if(Object.keys(mapped).length){
+       settings.fxAutoToIRT={...(settings.fxAutoToIRT||{}),...mapped};
+       settings.fxAutoTimes={...(settings.fxAutoTimes||{}),...times};
+       settings.fxAutoStale={...(settings.fxAutoStale||{}),...stale};
+       settings.fxAutoChanges={...(settings.fxAutoChanges||{}),...changes};
+       settings.fxAutoReceivedAt=new Date().toISOString();gotLocal=true;
+      }else errors.push('نرخ مستقیم معتبری دریافت نشد');
+     }else errors.push('قالب داده بازار آزاد تغییر کرده است');
+    }else errors.push('بازار آزاد: '+(response.reason?.message||'عدم اتصال'));
    }
-   if(Object.keys(mapped).length===0)throw Error('نرخ معتبری برای ارزهای حساب‌یار دریافت نشد.');
-   const settings=state.data.settings;
-   settings.fxAutoToIRT={...(settings.fxAutoToIRT||{}),...mapped};
-   settings.fxAutoTimes={...(settings.fxAutoTimes||{}),...times};
-   settings.fxAutoStale={...(settings.fxAutoStale||{}),...stale};
-   settings.fxAutoChanges={...(settings.fxAutoChanges||{}),...changes};
-   settings.fxAutoReceivedAt=new Date().toISOString();
-   fxLiveError='';
-   await persist();
+   if(globalDue){
+    const response=responses[1];
+    if(response.status==='fulfilled'){
+     const data=response.value,stamp=Number(data?.time_last_update_unix)*1000;
+     if(data?.result==='success'&&data.base_code==='USD'&&
+       Number.isFinite(stamp)&&stamp>Date.now()-15*86400000&&stamp<Date.now()+86400000&&
+       data.rates&&typeof data.rates==='object'){
+      const mapped={};
+      for(const c of WORLD_FIAT){const r=safeFxRate(data.rates[c]);if(r!==null)mapped[c]=r;}
+      if(Object.keys(mapped).length>=25&&Math.abs(mapped.USD-1)<0.000001){
+       settings.fxGlobalUsdRates={...(settings.fxGlobalUsdRates||{}),...mapped};
+       settings.fxGlobalUpdatedAt=new Date(stamp).toISOString();
+       settings.fxGlobalReceivedAt=new Date().toISOString();gotGlobal=true;
+      }else errors.push('پوشش نرخ‌های جهانی ناقص است');
+     }else errors.push('ساختار یا تاریخ نرخ جهانی نامعتبر است');
+    }else errors.push('نرخ جهانی: '+(response.reason?.message||'عدم اتصال'));
+   }
+   fxLiveError=errors.join('؛ ');
+   if(gotLocal||gotGlobal){await persist();if(!silent)toast('نرخ‌ها به‌روزرسانی شدند؛ مبالغ اصلی حساب‌ها حفظ شدند.');}
+   else if(!silent)toast('دریافت نرخ انجام نشد؛ نرخ‌های ذخیره‌شده یا دستی حفظ شدند.');
    if(!document.activeElement?.closest?.('#fx-rates-form'))renderShell();
-   if(!silent)toast('نرخ‌های بازار آزاد دریافت شدند؛ موجودی اصلی حساب‌ها تغییری نکرد.');
-  }catch(error){
-   fxLiveError=error?.name==='AbortError'?'مهلت دریافت نرخ به پایان رسید.':(error?.message||'منبع نرخ در دسترس نیست.');
-   if(!document.activeElement?.closest?.('#fx-rates-form'))renderShell();
-   if(!silent)toast('دریافت نرخ انجام نشد؛ از آخرین نرخ معتبر یا نرخ دستی استفاده می‌شود.');
   }finally{clearTimeout(timeout);fxRefreshInFlight=null;}
  })();
  return fxRefreshInFlight;
@@ -337,7 +405,14 @@ function fxConvert(amount,from,to){
  const value=Number(amount);if(!Number.isFinite(value)||!CURRENCIES[from]||!CURRENCIES[to])return null;
  if(from===to)return value;
  const a=fxQuote(from),b=fxQuote(to);
- return a!==null&&b!==null&&b>0?value*a/b:null;
+ if(a!==null&&b!==null&&b>0)return value*a/b;
+ // If the Iran free-market anchor is missing, fiat-to-fiat conversion can still
+ // use the international USD cross rates; conversions to IRT/IRR remain unknown.
+ if(fxMode()==='auto'&&WORLD_FIAT.includes(from)&&WORLD_FIAT.includes(to)){
+  const rFrom=fxGlobalRate(from),rTo=fxGlobalRate(to);
+  if(rFrom!==null&&rTo!==null)return value*rTo/rFrom;
+ }
+ return null;
 }
 function fxMissingText(codes){const unique=[...new Set(codes)].filter(Boolean);return unique.length?'برای تبدیل '+unique.map(c=>CURRENCIES[c]||c).join('، ')+' نرخ ثبت نشده است.':'';}
 function fxBalancesSummary(target,balances=accountBalances()){
@@ -350,9 +425,9 @@ function fxBalancesSummary(target,balances=accountBalances()){
 function fxHint(missing){return `<div class="fx-notice" role="note">${icon('info',17)} <span>${esc(fxMissingText(missing))} نرخ‌های استفاده‌نشده را در تنظیمات بررسی کن؛ تا نرخ کامل نشود موجودی کل نشان داده نمی‌شود.</span><button class="btn sm secondary" data-action="nav" data-page="settings">مدیریت نرخ‌ها</button></div>`;}
 function fxRateNotice(){const status=fxSourceStatus(),s=state.data.settings;
  if(fxMode()==='manual')return `<p class="fx-disclaimer">حالت نرخ دستی فعال است. ارزش معادل دارایی‌ها تقریبی است و موجودی اصلی حساب‌ها تغییر نمی‌کند.</p>`;
- const times=FX_EDITABLE.map(c=>fxAutoQuote(c)?s.fxAutoTimes?.[c]:null).filter(Boolean).sort();
- const when=times.length?fxUpdatedLabel(times[0]):'هنوز دریافت نشده';
- return `<div class="fx-live-status ${status.stale?'is-stale':''}" role="status"><span class="fx-live-indicator"></span><span><b>${esc(status.label)} · ${FX_PROVIDER}</b><small>قدیمی‌ترین زمان نرخ‌های دریافتی: ${esc(when)}${fxHasManualFallback()?' · بعضی ارزها از نرخ دستی پشتیبان استفاده می‌کنند.':''}${fxLiveError?' · آخرین تلاش ناموفق: '+esc(fxLiveError):''}</small></span><button class="btn sm secondary" data-action="fx-refresh">${icon('transfer',14)} تازه‌سازی</button></div>`;
+ const when=s.fxAutoTimes?.USD?fxUpdatedLabel(s.fxAutoTimes.USD):'نامشخص';
+ const global=s.fxGlobalUpdatedAt?fxUpdatedLabel(s.fxGlobalUpdatedAt):'هنوز دریافت نشده';
+ return `<div class="fx-live-status ${status.stale?'is-stale':''}" role="status"><span class="fx-live-indicator"></span><span><b>${esc(status.label)}</b><small>دلار بازار آزاد: ${esc(when)} · نرخ جهانی: ${esc(global)}${fxHasManualFallback()?' · بعضی نرخ‌ها دستی هستند.':''}${fxLiveError?' · خطای اتصال: '+esc(fxLiveError):''} · <a href="${FX_GLOBAL_PROVIDER_URL}" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a></small></span><button class="btn sm secondary" data-action="fx-refresh">${icon('transfer',14)} تازه‌سازی</button></div>`;
 }
 function fxBalanceLabel(amount,from,target){
  const value=fxConvert(amount,from,target);
@@ -381,20 +456,106 @@ function spendByCategoryView(month,target){
  }
  return {rows:[...totals.entries()].sort((a,b)=>b[1]-a[1]),missing:[...new Set(missing)]};
 }
-function renderFxSettings(){const manual=state.data.settings.fxToIRT||{},auto=state.data.settings.fxAutoToIRT||{},mode=fxMode(),status=fxSourceStatus();return `<section class="panel spaced fx-settings-panel"><div class="split-title"><div><p class="eyebrow">نمایش چندارزی</p><h3>نرخ تبدیل ارزها</h3><p class="panel-sub">تبدیل دارایی‌ها به ارز دلخواه؛ بدون تغییر موجودی اصلی یا سوابق تراکنش‌ها.</p></div>${icon('transfer',22)}</div>
- <div class="fx-source-control"><label for="fx-mode-picker">روش دریافت نرخ</label><select id="fx-mode-picker" class="select" data-action-change="fx-mode"><option value="auto" ${mode==='auto'?'selected':''}>خودکار — بازار آزاد</option><option value="manual" ${mode==='manual'?'selected':''}>دستی — نرخ دلخواه</option></select><button type="button" class="btn secondary" data-action="fx-refresh" ${mode==='manual'?'disabled':''}>${icon('transfer',16)} دریافت نرخ جدید</button></div>
- <p class="setting-caption">منبع نرخ خودکار: <a class="fx-provider-link" href="${FX_PROVIDER_URL}" target="_blank" rel="noopener noreferrer">${FX_PROVIDER}</a> (بازار آزاد تهران). بررسی هر ۵ دقیقه هنگام بازبودن برنامه؛ انتشار نرخ توسط منبع حدود هر ۱۰ دقیقه است. این نرخ‌ها قیمت قطعی معامله نیستند.</p>
- ${mode==='auto'?`<div class="fx-auto-grid">${FX_EDITABLE.map(c=>{const quote=fxAutoQuote(c),fallback=fxManualQuote(c),active=fxQuote(c),time=state.data.settings.fxAutoTimes?.[c],change=Number(state.data.settings.fxAutoChanges?.[c]);return `<div class="fx-auto-card"><div class="fx-auto-card-top"><b>${esc(CURRENCIES[c])} <small>${c}</small></b><span class="fx-auto-source">${quote?'آنلاین':fallback?'پشتیبان دستی':'ناموجود'}</span></div><strong>${active===null?'—':money(active,'IRT')+' تومان'}</strong><small>${quote?`آخرین نرخ: ${esc(fxUpdatedLabel(time))}${state.data.settings.fxAutoStale?.[c]===true?' · منبع قدیمی':''}`:fallback?'نرخ دستی؛ دریافت آنلاین برای این ارز موجود نیست.':'برای این ارز نرخ معتبری موجود نیست.'}</small>${quote&&Number.isFinite(change)?`<span class="fx-auto-change ${change<0?'down':'up'}">تغییر ۲۴ ساعته: ${change>0?'+':''}${change.toFixed(2)}٪</span>`:''}</div>`;}).join('')}</div>${fxRateNotice()}`:''}
- <div class="fx-manual-heading"><h4>${mode==='auto'?'نرخ‌های دستی پشتیبان':'نرخ‌های دستی'}</h4><p>هر نرخ معادل ارزش یک واحد ارز به تومان است. ۱ تومان = ۱۰ ریال؛ دلار و تتر نرخ مستقل دارند.</p></div>
- <form data-form="fx-rates-form" id="fx-rates-form"><div class="fx-rate-grid">${FX_EDITABLE.map(c=>`<label class="fx-rate-item"><span>${esc(CURRENCIES[c])} <small>${c}</small></span><div class="fx-rate-input"><span>۱ ${esc(CURRENCIES[c])} = </span><input class="field" type="text" inputmode="decimal" autocomplete="off" name="fx_${c}" value="${esc(manual[c]??'')}" placeholder="نرخ به تومان"/><span>تومان</span></div></label>`).join('')}</div>
- <div class="fx-rate-footer"><p>آخرین ذخیره نرخ دستی: ${state.data.settings.fxRatesUpdatedAt?fmtDate(state.data.settings.fxRatesUpdatedAt.slice(0,10)):'هنوز ثبت نشده'} · نرخ دستی فقط در حالت دستی یا نبود نرخ آنلاین استفاده می‌شود.</p><button type="submit" class="btn primary">${icon('check',16)} ذخیره نرخ‌های دستی</button></div></form>
- <p class="setting-caption">اگر اینترنت قطع شود یا منبع در دسترس نباشد، آخرین نرخ دریافت‌شده استفاده می‌شود و قدیمی‌بودن آن نمایش داده خواهد شد. نرخ‌های دستی قبلی حفظ می‌شوند. هیچ مبلغ یا تراکنشی به‌طور خودکار بازنویسی نمی‌شود.</p>
+function fxAutoCard(c){const quote=fxAutoQuote(c),fallback=fxManualQuote(c),active=fxQuote(c),kind=fxSourceKind(c),time=fxRateTime(c),change=Number(state.data.settings.fxAutoChanges?.[c]);
+ const source=kind==='direct'?'نرخ مستقیم بازار آزاد':kind==='cross'?'محاسبه با نرخ جهانی و دلار آزاد':fallback?'پشتیبان دستی':'ناموجود';
+ const stale=kind!=='none'&&fxRateIsStale(c);
+ return `<div class="fx-auto-card"><div class="fx-auto-card-top"><b>${esc(localizedCurrency(c))} <small>${c}</small></b><span class="fx-auto-source">${source}</span></div><strong>${active===null?'—':money(active,'IRT')+' تومان'}</strong><small>${quote!==null?`آخرین نرخ: ${esc(fxUpdatedLabel(time))}${stale?' · قدیمی':''}`:fallback?'نرخ دستی پشتیبان':'نرخ تبدیل موجود نیست'}</small>${kind==='direct'&&Number.isFinite(change)&&state.data.settings.fxAutoChanges?.[c]!=null?`<span class="fx-auto-change ${change<0?'down':'up'}">تغییر اعلام‌شده: ${change>0?'+':''}${change.toFixed(2)}٪</span>`:''}</div>`;
+}
+const fxManualField=(c,manual)=>`<label class="fx-rate-item"><span>${esc(localizedCurrency(c))} <small>${c}</small></span><div class="fx-rate-input"><span>۱ ${esc(localizedCurrency(c))} = </span><input class="field" type="text" inputmode="decimal" autocomplete="off" name="fx_${c}" value="${esc(manual[c]??'')}" placeholder="نرخ به تومان"/><span>تومان</span></div></label>`;
+function renderFxSettings(){const manual=state.data.settings.fxToIRT||{},mode=fxMode(),status=fxSourceStatus(),extra=FX_EDITABLE.filter(c=>!FX_FEATURED.includes(c));return `<section class="panel spaced fx-settings-panel"><div class="split-title"><div><p class="eyebrow">نمایش چندارزی</p><h3>نرخ تبدیل ۳۱ ارز جهانی</h3><p class="panel-sub">۳۱ ارز رایج جهانی به‌علاوه تومان، ریال و تتر. تبدیل فقط نمایشی است؛ هیچ مانده یا تراکنشی تغییر نمی‌کند.</p></div>${icon('transfer',22)}</div>
+ <div class="fx-source-control"><label for="fx-mode-picker">روش دریافت نرخ</label><select id="fx-mode-picker" class="select" data-action-change="fx-mode"><option value="auto" ${mode==='auto'?'selected':''}>خودکار — بازار آزاد + جهانی</option><option value="manual" ${mode==='manual'?'selected':''}>دستی — نرخ دلخواه</option></select><button type="button" class="btn secondary" data-action="fx-refresh" ${mode==='manual'?'disabled':''}>${icon('transfer',16)} دریافت نرخ جدید</button></div>
+ <p class="setting-caption">قیمت‌های مستقیم دلار، تتر و ارزهای تحت پوشش از <a class="fx-provider-link" href="${FX_PROVIDER_URL}" target="_blank" rel="noopener noreferrer">${FX_PROVIDER}</a> است؛ نرخ سایر ارزها از دلار بازار آزاد و <a class="fx-provider-link" href="${FX_GLOBAL_PROVIDER_URL}" target="_blank" rel="noopener noreferrer">Rates By Exchange Rate API</a> محاسبه می‌شود. منبع جهانی روزانه به‌روزرسانی می‌شود و قیمت قطعی خریدوفروش نیست. نرخ افغانی و سایر ارزها ممکن است با قیمت واقعی بازار محلی اختلاف داشته باشد.</p>
+ ${mode==='auto'?`<div class="fx-auto-grid">${FX_FEATURED.map(fxAutoCard).join('')}</div><details class="fx-extra-rates"><summary>نمایش نرخ ${extra.length} ارز دیگر</summary><div class="fx-auto-grid">${extra.map(fxAutoCard).join('')}</div></details>${fxRateNotice()}`:''}
+ <div class="fx-manual-heading"><h4>${mode==='auto'?'نرخ‌های دستی پشتیبان':'نرخ‌های دستی'}</h4><p>هر نرخ معادل ارزش یک واحد ارز به تومان است. ۱ تومان = ۱۰ ریال. در حالت خودکار، نرخ‌های مستقیم بر نرخ جهانی محاسبه‌شده اولویت دارند.</p></div>
+ <form data-form="fx-rates-form" id="fx-rates-form"><div class="fx-rate-grid">${FX_FEATURED.map(c=>fxManualField(c,manual)).join('')}</div><details class="fx-extra-rates" ${mode==='manual'?'open':''}><summary>نرخ دستی ${extra.length} ارز دیگر</summary><div class="fx-rate-grid">${extra.map(c=>fxManualField(c,manual)).join('')}</div></details>
+ <div class="fx-rate-footer"><p>آخرین ثبت نرخ دستی: ${state.data.settings.fxRatesUpdatedAt?fmtDate(state.data.settings.fxRatesUpdatedAt.slice(0,10)):'هنوز ثبت نشده'} · ذخیره تمام ورودی‌های دستی حتی در بخش بسته‌شده.</p><button type="submit" class="btn primary">${icon('check',16)} ذخیره نرخ‌های دستی</button></div></form>
+ <p class="setting-caption">قطع اینترنت یا در دسترس نبودن یکی از منابع، مبلغ اصلی حساب‌ها را تغییر نمی‌دهد. نرخ قبلی با هشدار قدیمی‌بودن نگه داشته می‌شود. اگر برای یک ارز هیچ نرخ معتبری وجود نداشته باشد، مجموع دارایی ناقص نمایش داده نمی‌شود.</p>
  </section>`;}
+
+
+/* Currency market board 2.6.4. Rates are display-only and never mutate transactions. */
+const FX_MARKET_FILTERS=['all','available','unavailable'];
+function fxMarketBase(){const c=state.data?.settings?.fxMarketBase;return CURRENCIES[c]?c:'IRT';}
+function fxMarketSource(cur,base){
+ if(cur==='IRT'||cur==='IRR')return 'مبنای ثابت (۱ تومان = ۱۰ ریال)';
+ if(fxMode()==='manual')return fxManualQuote(cur)!==null?'نرخ ثبت‌شده دستی':'بدون نرخ';
+ if(fxDirectQuote(cur)!==null)return 'بازار آزاد تهران';
+ if(cur==='USD'&&fxManualQuote(cur)!==null)return 'پشتیبان دستی';
+ if(WORLD_FIAT.includes(cur)&&fxGlobalRate(cur)!==null){
+  if(fxAutoQuote(cur)!==null)return 'برآورد از نرخ جهانی و دلار آزاد';
+  if(WORLD_FIAT.includes(base)&&fxGlobalRate(base)!==null)return 'نرخ متقاطع جهانی';
+ }
+ if(fxManualQuote(cur)!==null)return 'پشتیبان دستی';
+ return 'نرخ موجود نیست';
+}
+function fxMarketMeta(cur,base){
+ const rate=fxConvert(1,cur,base);
+ const source=fxMarketSource(cur,base);
+ const targetKind=fxSourceKind(base),kind=fxSourceKind(cur);
+ const usesManual=source.includes('دستی')||(fxMode()==='auto'&&base!=='IRT'&&base!=='IRR'&&fxAutoQuote(base)===null&&fxManualQuote(base)!==null);
+ const stale=(kind!=='none'&&fxRateIsStale(cur))||(targetKind!=='none'&&fxRateIsStale(base));
+ let timestamp=null;
+ if(cur==='IRT'||cur==='IRR')timestamp=fxRateTime(base);
+ else if(kind!=='none')timestamp=fxRateTime(cur);
+ else if(WORLD_FIAT.includes(cur)&&WORLD_FIAT.includes(base)&&fxGlobalRate(cur)&&fxGlobalRate(base))timestamp=state.data.settings.fxGlobalUpdatedAt||null;
+ if(base!==cur&&(targetKind!=='none')&&fxRateTime(base)){
+  const t1=fxSourceDateValue(timestamp),t2=fxSourceDateValue(fxRateTime(base));
+  timestamp=new Date(t1===null?t2:Math.min(t1,t2)).toISOString();
+ }
+ const change=Number(state.data.settings.fxAutoChanges?.[cur]);
+ return {rate,source,stale:stale||usesManual,timestamp,change:Number.isFinite(change)&&state.data.settings.fxAutoChanges?.[cur]!=null&&fxMode()==='auto'&&kind==='direct'?change:null};
+}
+function fxMarketRows(){
+ const base=fxMarketBase(),q=state.fxMarketQuery.trim().toLocaleLowerCase(),filter=FX_MARKET_FILTERS.includes(state.fxMarketFilter)?state.fxMarketFilter:'all';
+ return Object.keys(CURRENCIES).map(cur=>({cur,meta:fxMarketMeta(cur,base)})).filter(({cur,meta})=>{
+  const match=(!q||cur.toLowerCase().includes(q)||localizedCurrency(cur).toLocaleLowerCase().includes(q)||CURRENCIES[cur].includes(q));
+  return match&&(filter==='all'||(filter==='available'?meta.rate!==null:meta.rate===null));
+ });
+}
+function fxMarketRateLabel(rate,base){if(rate===null)return '—';
+ const precision=(base==='IRT'||base==='IRR')?Math.max(0,rate<1?6:rate<100?4:2):Math.max(PRECISION[base]??2,rate<0.01?8:rate<1?6:rate<10?4:2);
+ return new Intl.NumberFormat(locale()==='en'?'en-US':'fa-IR',{maximumFractionDigits:Math.min(10,precision)}).format(rate);
+}
+function fxMarketRow({cur,meta},base){
+ const valid=meta.rate!==null,display=valid?fxMarketRateLabel(meta.rate,base):'—';
+ const status=!valid?'ناموجود':meta.stale?'قدیمی / ترکیبی':'دریافت‌شده';
+ const stamp=meta.timestamp?'آخرین نرخ: '+fxUpdatedLabel(meta.timestamp):'زمان نرخ مشخص نیست';
+ const ch=meta.change!==null?`<span class="fxm-change ${meta.change<0?'negative':'positive'}" title="تغییر اعلامی منبع بازار آزاد">${meta.change>0?'+':''}${meta.change.toFixed(2)}٪</span>`:'';
+ return `<article class="fxm-row ${valid?'':'fxm-unavailable'}" role="listitem" aria-label="${esc(localizedCurrency(cur))}: ${esc(display)}">
+  <div class="fxm-currency"><span class="fxm-symbol">${esc(cur.slice(0,3))}</span><div><strong>${esc(localizedCurrency(cur))}</strong><small>${esc(cur)}</small></div></div>
+  <div class="fxm-quote"><strong class="${valid?'':'fxm-dash'}" dir="ltr">${display}</strong><span>${valid?esc(localizedCurrency(base)):'نرخ در دسترس نیست'}</span>${ch}</div>
+  <div class="fxm-meta"><span class="fxm-source">${esc(meta.source)}</span><small>${valid&&cur===base?'ارز مبنا':esc(stamp)}</small><span class="fxm-status ${!valid?'missing':meta.stale?'stale':'ok'}">${status}</span></div>
+ </article>`;
+}
+function fxMarketCounts(){const all=Object.keys(CURRENCIES).map(c=>fxMarketMeta(c,fxMarketBase()));return {all:all.length,available:all.filter(x=>x.rate!==null).length,unavailable:all.filter(x=>x.rate===null).length,stale:all.filter(x=>x.rate!==null&&x.stale).length};}
+function fxMarketResults(){const rows=fxMarketRows();const base=fxMarketBase();return rows.length?rows.map(r=>fxMarketRow(r,base)).join(''):'<div class="fxm-empty">ارزی با این شرایط پیدا نشد؛ جست‌وجو یا فیلتر را تغییر بده.</div>';}
+function updateFxMarketResults(){
+ if(state.page!=='fx-market')return;
+ const list=document.getElementById('fxm-list');if(list)list.innerHTML=fxMarketResults();
+ const count=document.getElementById('fxm-result-count');if(count)count.textContent=String(fxMarketRows().length)+' ارز';
+ document.querySelectorAll('[data-action="fx-market-filter"]').forEach(el=>{const yes=el.dataset.value===state.fxMarketFilter;el.classList.toggle('selected',yes);el.setAttribute('aria-pressed',String(yes));});
+}
+function renderFxMarket(){
+ const base=fxMarketBase(),counts=fxMarketCounts(),mode=fxMode(),status=fxSourceStatus();
+ return `<div class="fxm-market">
+ <section class="fxm-hero" aria-labelledby="fxm-heading">
+  <div class="fxm-hero-copy"><span class="fxm-eyebrow">QABBILE · CURRENCY MARKET</span><h2 id="fxm-heading">تابلوی نرخ ارزها</h2><p>قیمت نمایشی تمام ${counts.all} ارز حساب‌یار، با نرخ‌های بازار آزاد و مرجع جهانی؛ بدون تغییر موجودی یا تراکنش‌ها.</p><div class="fxm-hero-tags"><span>${mode==='auto'?'دریافت خودکار فعال':'حالت نرخ دستی'}</span><span>${esc(status.label)}</span></div></div>
+  <div class="fxm-hero-actions"><button class="btn primary" data-action="fx-refresh" ${mode==='manual'?'disabled title="ابتدا حالت خودکار را در تنظیمات فعال کن"':''}>${icon('transfer',17)} دریافت آخرین نرخ</button><button class="btn secondary" data-action="nav" data-page="settings">${icon('settings',17)} تنظیمات نرخ</button></div>
+ </section>
+ <div class="fxm-kpis" aria-label="خلاصه پوشش نرخ‌ها"><div class="fxm-kpi"><span>کل ارزها</span><strong>${counts.all}</strong></div><div class="fxm-kpi"><span>دارای نرخ</span><strong>${counts.available}</strong></div><div class="fxm-kpi"><span>بدون نرخ</span><strong>${counts.unavailable}</strong></div><div class="fxm-kpi"><span>قدیمی یا ترکیبی</span><strong>${counts.stale}</strong></div></div>
+ <section class="panel fxm-panel"><div class="fxm-controls"><div class="fxm-control"><label for="fxm-base">نمایش قیمت هر واحد به</label><select class="select" id="fxm-base" data-action-change="fx-market-base">${currencyOptions(base)}</select></div><div class="fxm-control"><label for="fxm-search">جست‌وجوی ارز</label><div class="fxm-search-wrap">${icon('search',18)}<input id="fxm-search" class="field" type="search" data-fx-market-search autocomplete="off" placeholder="نام ارز یا کد مثل USD، IQD" value="${esc(state.fxMarketQuery)}"/></div></div></div>
+ <div class="fxm-tabs" role="group" aria-label="فیلتر نرخ‌ها"><button data-action="fx-market-filter" data-value="all" class="${state.fxMarketFilter==='all'?'selected':''}" aria-pressed="${state.fxMarketFilter==='all'}">همه ارزها</button><button data-action="fx-market-filter" data-value="available" class="${state.fxMarketFilter==='available'?'selected':''}" aria-pressed="${state.fxMarketFilter==='available'}">دارای نرخ</button><button data-action="fx-market-filter" data-value="unavailable" class="${state.fxMarketFilter==='unavailable'?'selected':''}" aria-pressed="${state.fxMarketFilter==='unavailable'}">فاقد نرخ</button><span id="fxm-result-count" aria-live="polite">${fxMarketRows().length} ارز</span></div>
+ <div class="fxm-table-heading"><span>ارز</span><span>قیمت یک واحد</span><span>منبع و به‌روزرسانی</span></div>
+ <div class="fxm-list" id="fxm-list" role="list">${fxMarketResults()}</div>
+ </section>
+ <section class="fxm-disclaimer" role="note">${icon('info',19)} <div><strong>اطلاعات نرخ‌ها</strong><p>منبع مستقیم: نرخ‌آرا (بازار آزاد تهران). سایر ارزها ممکن است از نرخ دلار آزاد و نرخ جهانی برآورد شوند. نرخ جهانی معمولاً روزانه منتشر می‌شود؛ برنامه هنگام باز بودن، نرخ بازار آزاد را هر پنج دقیقه بررسی می‌کند. نبود نرخ با خط تیره مشخص می‌شود و نرخ‌های ذخیره‌شده ممکن است قدیمی باشند. این قیمت‌ها پیشنهاد خریدوفروش نیستند.</p>${fxRateNotice()}</div></section>
+ </div>`;
+}
 
 const typeLabel=t=>{const v=TX_TYPES[t]||({settle_in:'دریافت طلب',settle_out:'پرداخت بدهی',check_in:'وصول چک',check_out:'پرداخت چک'}[t]||'تراکنش');return locale()==='en'?window.HY_I18N?.translate(v)||v:v};
 const typeColor=t=>['income','capital_in','settle_in','check_in'].includes(t)?'color-green':['expense','capital_out','settle_out','check_out'].includes(t)?'color-red':'color-accent';
 const defaultCategories=kind=>kind==='personal'?{income:['حقوق','پروژه و فریلنسری','هدیه','سود سرمایه‌گذاری','سایر درآمدها'],expense:['خوراک','مسکن','قبوض','حمل‌ونقل','سلامت','آموزش','تفریح','خرید شخصی','سایر هزینه‌ها']}:{income:['فروش','خدمات','کمیسیون','درآمد پروژه','سایر درآمدها'],expense:['حقوق کارکنان','اجاره','تبلیغات','تجهیزات','مواد اولیه','نرم‌افزار','حمل‌ونقل','مالیات','سایر هزینه‌ها']};
-const newWorkspace=kind=>({accounts:[],transactions:[],debts:[],checks:[],recurring:[],goals:[],budgets:[],categories:defaultCategories(kind),reportCurrency:'IRT'});
+const newWorkspace=kind=>({accounts:[],transactions:[],debts:[],checks:[],recurring:[],goals:[],customReminders:[],budgets:[],categories:defaultCategories(kind),reportCurrency:'IRT'});
 const newData=()=>({version:1,createdAt:new Date().toISOString(),settings:{theme:'studio',visualEffects:'subtle',calendar:'persian',lastBackup:null},workspaces:{personal:newWorkspace('personal'),business:newWorkspace('business')}});
 const THEME_OPTIONS=[[
   'studio','استودیوی روشن','سفید گرم، سرمه‌ای و آبی آرام'],
@@ -409,7 +570,7 @@ const THEME_OPTIONS=[[
   ['velvet','مشکی مخملی','مشکی گرافیتی، نقره‌ای مات و نور آرام'],
   ['violet','بنفش مه‌آلود','بنفش دودی، یاسی ملایم و کنتراست چشم‌نواز']
 ];
-const state={data:null,workspace:'personal',page:'dashboard',filter:{q:'',type:'all',account:'all',from:'',to:''},reportMonth:jalaliKey(today()),debtFilter:'all',checkFilter:'all',reminderAll:false,locked:false,pinAttempts:0,pinBlockedUntil:0,backgroundAt:0,checkImagesRemoved:{front:false,back:false},guideQuery:'',guideGroup:'all',tourActive:false,tourStep:-1,menu:false,modal:null,receiptRemoved:false,storageError:false};
+const state={data:null,workspace:'personal',page:'dashboard',filter:{q:'',type:'all',account:'all',from:'',to:''},reportMonth:jalaliKey(today()),debtFilter:'all',checkFilter:'all',reminderAll:false,reminderShowCompleted:false,locked:false,pinAttempts:0,pinBlockedUntil:0,backgroundAt:0,checkImagesRemoved:{front:false,back:false},guideQuery:'',guideGroup:'all',tourActive:false,tourStep:-1,menu:false,modal:null,receiptRemoved:false,storageError:false,fxMarketQuery:'',fxMarketFilter:'all'};
 let idb, saveQueue=Promise.resolve();
 function dbOpen(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains(STORE))req.result.createObjectStore(STORE)};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
 function dbGet(){return new Promise((resolve,reject)=>{const r=idb.transaction(STORE,'readonly').objectStore(STORE).get(KEY);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -591,17 +752,17 @@ function renderShell(){
  const activeTheme=applyThemeBranding(state.data.settings.theme||'studio');
  document.body.dataset.theme=activeTheme;
  syncVisualEffects();
- const titles={reminders:'یادآور سررسیدها',dashboard:'مرکز فرمان مالی',transactions:'گردش حساب‌ها',accounts:'حساب‌ها و کیف پول‌ها',debts:'طلب‌ها و بدهی‌ها',checks:'مدیریت چک‌ها',recurring:'تراکنش‌های دوره‌ای',goals:'اهداف پس‌انداز',reports:'تحلیل و گزارش‌ها',settings:'تنظیمات',help:'راهنمای حساب‌یار'};
- const subtitles={reminders:'مدیریت سررسیدهای پیش‌رو',dashboard:'نمای یکپارچه وضعیت مالی',transactions:'ثبت و مرور تمام جریان‌ها',accounts:'پایش همه دارایی‌های نقدی',debts:'پیگیری تسویه‌ها و تعهدات',checks:'مرکز چک‌های دریافتی و پرداختی',recurring:'تعهدهای منظم و پرداخت‌های ماهانه',goals:'برنامه‌ریزی و اندازه‌گیری پیشرفت',reports:'ارزیابی عملکرد و بودجه',settings:'شخصی‌سازی تجربه مالی',help:'آموزش قدم‌به‌قدم امکانات'};
+ const titles={reminders:'مرکز یادآورها',dashboard:'مرکز فرمان مالی',transactions:'گردش حساب‌ها',accounts:'حساب‌ها و کیف پول‌ها',debts:'طلب‌ها و بدهی‌ها',checks:'مدیریت چک‌ها',recurring:'تراکنش‌های دوره‌ای',goals:'اهداف پس‌انداز',reports:'تحلیل و گزارش‌ها',settings:'تنظیمات',help:'راهنمای حساب‌یار','fx-market':'بازار ارزها'};
+ const subtitles={reminders:'مدیریت سررسیدهای پیش‌رو',dashboard:'نمای یکپارچه وضعیت مالی',transactions:'ثبت و مرور تمام جریان‌ها',accounts:'پایش همه دارایی‌های نقدی',debts:'پیگیری تسویه‌ها و تعهدات',checks:'مرکز چک‌های دریافتی و پرداختی',recurring:'تعهدهای منظم و پرداخت‌های ماهانه',goals:'برنامه‌ریزی و اندازه‌گیری پیشرفت',reports:'ارزیابی عملکرد و بودجه',settings:'شخصی‌سازی تجربه مالی',help:'آموزش قدم‌به‌قدم امکانات','fx-market':'نرخ و تبدیل ارزهای جهان'};
  const isPersonal=state.workspace==='personal';
- const navTop=[['dashboard','خانه','dashboard'],['transactions','تراکنش‌ها','transactions'],['accounts','حساب‌ها','wallets'],['checks','چک‌ها','receipt'],['goals','پس‌انداز','chart'],['reports','گزارش‌ها','reports']];
+ const navTop=[['dashboard','خانه','dashboard'],['transactions','تراکنش‌ها','transactions'],['accounts','حساب‌ها','wallets'],['checks','چک‌ها','receipt'],['goals','پس‌انداز','chart'],['reports','گزارش‌ها','reports'],['fx-market','بازار ارز','transfer']];
  const toplink=([page,label,ic])=>`<button type="button" class="fo-tab ${state.page===page?'selected':''}" data-action="nav" data-page="${page}" aria-current="${state.page===page?'page':'false'}" title="${label}">${icon(ic,18)}<span>${label}</span></button>`;
  document.getElementById('app').innerHTML=`
  <div class="mobile-scrim fo-scrim ${state.menu?'show':''}" data-action="close-menu"></div>
  <aside class="sidebar fo-drawer ${state.menu?'open':''}" aria-label="فهرست کامل حساب‌یار">
    <div class="fo-drawer-heading"><span class="fo-drawer-label">تمام بخش‌های برنامه</span><button type="button" class="mobile-menu-close fo-drawer-close" data-action="close-menu" aria-label="بستن فهرست">×</button></div>
    <div class="fo-drawer-workspace"><span class="side-caption">دفتر فعال</span>${workspacePicker()}</div>
-   <div class="nav-section"><span class="side-label">حسابداری</span><nav class="nav" aria-label="منوی حسابداری">${navButton('dashboard','نمای کلی','dashboard')}${navButton('transactions','تراکنش‌ها','transactions')}${navButton('accounts','حساب‌ها و کیف پول‌ها','wallets')}${navButton('debts','طلب‌ها و بدهی‌ها','debts')}${navButton('checks','مدیریت چک‌ها','receipt')}${navButton('reminders','یادآور سررسیدها','bell')}${navButton('recurring','تراکنش‌های دوره‌ای','calendar')}${navButton('goals','اهداف پس‌انداز','chart')}${navButton('reports','تحلیل و گزارش‌ها','reports')}</nav></div>
+   <div class="nav-section"><span class="side-label">حسابداری</span><nav class="nav" aria-label="منوی حسابداری">${navButton('dashboard','نمای کلی','dashboard')}${navButton('transactions','تراکنش‌ها','transactions')}${navButton('accounts','حساب‌ها و کیف پول‌ها','wallets')}${navButton('debts','طلب‌ها و بدهی‌ها','debts')}${navButton('checks','مدیریت چک‌ها','receipt')}${navButton('reminders','مرکز یادآورها','bell')}${navButton('recurring','تراکنش‌های دوره‌ای','calendar')}${navButton('goals','اهداف پس‌انداز','chart')}${navButton('reports','تحلیل و گزارش‌ها','reports')}${navButton('fx-market','بازار ارزها','transfer')}</nav></div>
    <div class="nav-section preferences"><span class="side-label">ابزارها</span><nav class="nav">${navButton('help','راهنمای استفاده','book')}${navButton('settings','تنظیمات و پشتیبان','settings')}</nav></div>
    <div class="fo-drawer-foot">${icon('shield',18)} <span>اطلاعات مالی فقط در مرورگر شما ذخیره می‌شود.</span>${state.data.settings.pinLock?`<button type="button" class="fo-drawer-lock" data-action="pin-lock" title="قفل برنامه">${icon('lock',16)} قفل</button>`:''}</div>
  </aside>
@@ -611,14 +772,14 @@ function renderShell(){
      <span class="fo-logo"><img src="themes/${activeTheme}.svg" alt="نشان قبیله" width="43" height="43" decoding="async"></span><span class="fo-wordmark-text"><strong>حساب‌یار</strong><small>FINANCE OS <i></i> QABBILE</small></span>
    </button>
    <nav class="fo-topnav" aria-label="دسترسی سریع">${navTop.map(toplink).join('')}</nav>
-   <div class="fo-header-controls"><button type="button" class="fo-header-icon fo-menu-trigger" data-action="toggle-menu" aria-label="مشاهده تمام بخش‌ها" title="تمام بخش‌ها">${icon('menu',21)}</button><button type="button" class="fo-header-icon" data-action="nav" data-page="reminders" aria-label="یادآور سررسیدها">${icon('bell',20)}${reminderBadge()?`<span class="reminder-counter">${Math.min(reminderBadge(),99)}</span>`:''}</button><button type="button" class="fo-header-icon fo-language" data-action="switch-language" aria-label="تغییر زبان">${locale()==='en'?'فا':'EN'}</button>${state.data.settings.pinLock?`<button type="button" class="fo-header-icon fo-lock-btn" data-action="pin-lock" title="قفل برنامه">${icon('lock',19)}</button>`:''}</div>
+   <div class="fo-header-controls"><button type="button" class="fo-header-icon fo-menu-trigger" data-action="toggle-menu" aria-label="مشاهده تمام بخش‌ها" title="تمام بخش‌ها">${icon('menu',21)}</button><button type="button" class="fo-header-icon" data-action="nav" data-page="reminders" aria-label="مرکز یادآورها">${icon('bell',20)}${reminderBadge()?`<span class="reminder-counter">${Math.min(reminderBadge(),99)}</span>`:''}</button><button type="button" class="fo-header-icon fo-language" data-action="switch-language" aria-label="تغییر زبان">${locale()==='en'?'فا':'EN'}</button>${state.data.settings.pinLock?`<button type="button" class="fo-header-icon fo-lock-btn" data-action="pin-lock" title="قفل برنامه">${icon('lock',19)}</button>`:''}</div>
   </header>
   <main class="main fo-main safe-area">
    <div class="fo-context-bar"><div class="fo-context-path"><span class="fo-path-badge">${icon('shield',14)} QABBILE</span><span class="fo-path-separator">/</span><span>${titles[state.page]}</span></div><div class="fo-context-controls"><span class="fo-today">${icon('calendar',15)} ${fmtDate(today())}</span><div class="fo-workspace-desktop">${workspacePicker()}</div></div></div>
    <section class="fo-page-heading ${state.page==='dashboard'?'fo-page-heading-dashboard':''}"><div><p class="fo-overline">${state.page==='dashboard'?'YOUR FINANCIAL SPACE':'FINANCE WORKSPACE'}</p><h1>${titles[state.page]}</h1><p>${subtitles[state.page]} · ${isPersonal?'دفتر شخصی':'دفتر کسب‌وکار'}</p></div><div class="fo-heading-actions">${state.page!=='help'?`<button type="button" class="fo-text-action" data-action="help-context">${icon('info',17)} راهنمای این بخش</button>`:''}<button type="button" class="btn primary fo-cta" data-action="new-tx">${icon('plus',19)} <span>تراکنش جدید</span></button></div></section>
    <div class="mobile-workspace fo-mobile-workspace">${workspacePicker(true)}</div>
    <div class="page-entry fo-page-entry">${renderPage()}</div>
-   <footer class="footer-note fo-footer"><span>حساب‌یار ۲.۶ · FINANCE OS</span><span>اطلاعات مالی در این دستگاه ذخیره می‌شود؛ پشتیبان منظم ضروری است.</span></footer>
+   <footer class="footer-note fo-footer"><span>حساب‌یار ۲.۶.۴ · FINANCE OS</span><span>اطلاعات مالی در این دستگاه ذخیره می‌شود؛ پشتیبان منظم ضروری است.</span></footer>
   </main>
  </div>
  <nav class="mobile-bar fo-bottom-dock" aria-label="منوی پایین موبایل">
@@ -633,7 +794,7 @@ function renderShell(){
  runVisualEnhancements();
  if(state.tourActive)requestAnimationFrame(updateTourOverlay);
 }
-function renderPage(){switch(state.page){case'reminders':return renderReminders();case'dashboard':return renderDashboard();case'transactions':return renderTransactions();case'accounts':return renderAccounts();case'debts':return renderDebts();case'checks':return renderChecks();case'recurring':return renderRecurring();case'goals':return renderGoals();case'reports':return renderReports();case'settings':return renderSettings();case'help':return renderHelp();default:return renderDashboard()}}
+function renderPage(){switch(state.page){case'reminders':return renderReminders();case'dashboard':return renderDashboard();case'transactions':return renderTransactions();case'accounts':return renderAccounts();case'debts':return renderDebts();case'checks':return renderChecks();case'recurring':return renderRecurring();case'goals':return renderGoals();case'reports':return renderReports();case'settings':return renderSettings();case'fx-market':return renderFxMarket();case'help':return renderHelp();default:return renderDashboard()}}
 function stat(title,n,cur,ic,color,foot){const hasNumber=n!==null&&Number.isFinite(n);return `<div class="stat-card"><div class="stat-top"><span class="stat-caption">${title}</span><span class="stat-icon">${icon(ic,20)}</span></div><div class="stat-value ${color||''}">${hasNumber?`<b data-hy-count="${Number(n)}" data-hy-currency="${esc(cur)}">${money(n,cur)}</b> <span class="stat-unit">${CURRENCIES[cur]}</span>`:`<b class="fx-unavailable">—</b>`}</div><div class="stat-foot">${hasNumber?(foot||''):'نرخ تبدیل برای تمام ارزها ثبت نشده است'}</div></div>`}
 function chartMonths(cur){const months=recentMonths(6),summaries=months.map(m=>monthSummaryView(m,cur)),max=Math.max(1,...summaries.flatMap(m=>[m.income,m.expense]));const hasData=summaries.some(m=>m.income||m.expense);if(summaries.some(x=>x.incomplete))return fxHint(summaries.flatMap(x=>x.missing));return `<div class="chart-stage ${hasData?'':'chart-is-empty'}"><div class="chart-grid"><div></div><div></div><div></div><div></div></div><div class="simple-chart" aria-label="نمودار درآمد و هزینه ۶ ماه اخیر">${months.map((m,i)=>`<div class="chart-group"><div class="chart-bars"><div class="chart-bar income" title="درآمد: ${money(summaries[i].income,cur)}" style="height:${summaries[i].income?Math.max(3,summaries[i].income/max*100):0}%"></div><div class="chart-bar expense" title="هزینه: ${money(summaries[i].expense,cur)}" style="height:${summaries[i].expense?Math.max(3,summaries[i].expense/max*100):0}%"></div></div><div class="chart-label">${esc(calendarMonthName(Number(m.slice(0,4)),Number(m.slice(5))))}</div></div>`).join('')}</div>${!hasData?`<div class="chart-empty"><span>${icon('chart',26)}</span><b>نمودار شما از اولین ثبت ساخته می‌شود</b><small>هنوز درآمد یا هزینه‌ای ثبت نشده است.</small></div>`:''}</div><div class="legend"><span><i class="dot income"></i> درآمد</span><span><i class="dot expense"></i> هزینه</span></div>`}
 function renderDashboard(){
@@ -727,8 +888,13 @@ async function encryptedBackup(password){if(!globalThis.crypto?.subtle)throw Err
 async function decryptBackup(payload,password){if(!globalThis.crypto?.subtle)throw Error('مرورگر از رمزگشایی پشتیبانی نمی‌کند.');try{if(payload.algorithm!=='AES-256-GCM'||payload.kdf!=='PBKDF2-SHA256'||payload.iterations!==210000)throw Error('فرمت رمزگذاری نامعتبر است.');const key=await encryptionKey(password,b64ToBytes(payload.salt),['decrypt']);const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(payload.iv)},key,b64ToBytes(payload.payload));return JSON.parse(new TextDecoder().decode(raw));}catch(e){throw Error('گذرواژه اشتباه است یا فایل آسیب دیده است.');}}
 
 
-// Reminders are device-local. Browser alerts can only be shown while this page is open.
+// Reminders are device-local. Browser alerts are best-effort while the application is open.
 const REMINDER_CHOICES=[1,3,7,14,30];
+const CUSTOM_REMINDER_LEADS=[0,1,3,7,14,30];
+const CUSTOM_REMINDER_REPEAT=['once','daily','weekly','monthly'];
+const reminderRepeatLabel={once:'بدون تکرار',daily:'روزانه',weekly:'هفتگی',monthly:'ماهانه'};
+function customReminderKey(id,scope=state.workspace){return scope+':custom:'+id;}
+function customReminderRecords(workspace=ws()){return (workspace.customReminders||[]).filter(r=>r&&typeof r==='object'&&typeof r.id==='string'&&isISODate(r.dueDate));}
 function reminderItems(workspace=ws(),scope=state.workspace){
  const days=REMINDER_CHOICES.includes(Number(state.data?.settings?.reminderDays))?Number(state.data.settings.reminderDays):7;
  const max=addDays(today(),days),all=[];
@@ -739,22 +905,83 @@ function reminderItems(workspace=ws(),scope=state.workspace){
   if(schedule.length){for(const q of schedule){if(q.remaining<=0||!isISODate(q.date)||q.date>max)continue;all.push({key:scope+':installment:'+d.id+':'+q.number,type:'installment',date:q.date,id:d.id,label:'قسط '+q.number+' · '+d.person,amount:q.remaining,currency:d.currency,extra:d.direction==='payable'?'پرداختنی':'دریافتنی'});}}
   else if(d.dueDate&&isISODate(d.dueDate)&&d.dueDate<=max){all.push({key:scope+':debt:'+d.id,type:'debt',date:d.dueDate,id:d.id,label:(d.direction==='payable'?'بدهی':'طلب')+' · '+d.person,amount:remaining(d),currency:d.currency,extra:d.direction==='payable'?'پرداختنی':'دریافتنی'});}
  }
- return all.sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label));
+ for(const r of customReminderRecords(workspace)){
+  if(r.completed)continue;
+  const lead=CUSTOM_REMINDER_LEADS.includes(Number(r.remindBefore))?Number(r.remindBefore):0;
+  if(r.dueDate>addDays(today(),lead))continue;
+  all.push({key:customReminderKey(r.id,scope),type:'custom',date:r.dueDate,id:r.id,label:r.title,time:r.time||'',extra:'دلخواه'});
+ }
+ return all.sort((a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'')||String(a.label).localeCompare(String(b.label)));
 }
 function liveReminders(){const all=reminderItems();return state.reminderAll?all:all.filter(r=>state.data.settings.reminderSnoozed?.[r.key]!==today());}
-function reminderBadge(){return reminderItems().filter(r=>state.data.settings.reminderSnoozed?.[r.key]!==today()).length;}
-function renderReminders(){const all=reminderItems(),items=liveReminders(),overdue=all.filter(r=>r.date<today()).length,soon=all.filter(r=>r.date>=today()).length;
- return `<div class="section-heading"><div><p class="eyebrow">برنامه‌ریزی و پیگیری</p><h3>یادآور سررسیدها</h3><p>چک‌های در انتظار، اقساط تسویه‌نشده و بدهی‌های سررسیددار در دفتر فعال.</p></div></div>
- <div class="section-note">${icon('info',18)} یادآورها داخل برنامه نمایش داده می‌شوند. اعلان اختیاری مرورگر فقط هنگام باز بودن حساب‌یار و داشتن مجوز نمایش داده می‌شود؛ اعلان در زمان بسته بودن برنامه تضمین نمی‌شود.</div>
- <div class="v24-summary"><div><small>یادآورهای باز</small><b>${all.length}</b></div><div><small>عقب‌افتاده</small><b class="${overdue?'color-red':''}">${overdue}</b></div><div><small>امروز تا ${state.data.settings.reminderDays||7} روز آینده</small><b>${soon}</b></div></div>
- <div class="reminder-actions"><button class="btn secondary" data-action="reminder-toggle-all">${state.reminderAll?'مخفی‌کردن یادآورهای امروز':'نمایش همه (حتی یادآوری‌شده‌ها)'}</button><button class="btn secondary" data-action="nav" data-page="settings">تنظیم فاصله هشدار</button></div>
- <div class="v24-cards">${items.length?items.map(r=>`<article class="panel v24-item reminder-item"><div class="flex-between"><span class="pill ${r.date<today()?'due-over':''}">${r.date<today()?'عقب‌افتاده':r.date===today()?'امروز':'نزدیک'}</span><span class="muted tiny">${r.type==='check'?'چک':r.type==='installment'?'قسط':'بدهی/طلب'} · ${esc(r.extra)}</span></div><h4>${esc(r.label)}</h4><div class="v24-main-amount">${amountLabel(r.amount,r.currency)}</div><p class="muted">سررسید: ${fmtDate(r.date)}</p><div class="v24-actions"><button class="btn sm primary" data-action="reminder-open" data-type="${r.type}" data-id="${esc(r.id)}">${r.type==='check'?'مشاهده چک':'مشاهده بدهی / اقساط'}</button><button class="btn sm secondary" data-action="reminder-snooze" data-key="${esc(r.key)}">یادآوری فردا</button></div></article>`).join(''):empty('یادآور فعالی نیست','سررسید بازی در بازه انتخاب‌شده وجود ندارد.')}</div>`;
+function reminderBadge(){return liveReminders().length;}
+function reminderTimeLabel(t){return /^([01]\d|2[0-3]):[0-5]\d$/.test(t||'')?' · '+t:'';}
+function reminderModal(id){
+ const r=customReminderRecords().find(x=>x.id===id),repeat=r?.repeat||'once',lead=String(r?.remindBefore??1);
+ const body=`<input type="hidden" name="id" value="${esc(r?.id||'')}"/><div class="form-grid">
+ ${f(gt('عنوان یادآور','Reminder title'),'title',`<input class="field" name="title" maxlength="100" required value="${esc(r?.title||'')}" placeholder="${gt('مثلاً تمدید بیمه یا جلسه مهم','E.g. insurance renewal or meeting')}"/>`,true)}
+ ${f(gt('تاریخ یادآور','Reminder date'),'dueDate',`<input class="field" type="date" name="dueDate" required value="${esc(r?.dueDate||today())}"/>`)}
+ ${f(gt('ساعت (اختیاری)','Time (optional)'),'time',`<input class="field" type="time" name="time" value="${esc(r?.time||'')}"/>`)}
+ ${f(gt('تکرار یادآور','Repeat'),'repeat',`<select class="select" name="repeat">${CUSTOM_REMINDER_REPEAT.map(x=>`<option value="${x}" ${repeat===x?'selected':''}>${gt(reminderRepeatLabel[x],({once:'No repeat',daily:'Daily',weekly:'Weekly',monthly:'Monthly'})[x])}</option>`).join('')}</select>`)}
+ ${f(gt('چند روز قبل هشدار بده؟','Notify in advance'),'remindBefore',`<select class="select" name="remindBefore">${CUSTOM_REMINDER_LEADS.map(d=>`<option value="${d}" ${lead===String(d)?'selected':''}>${d?gt(d+' روز قبل',d+' days before'):gt('روز موعد','On due date')}</option>`).join('')}</select>`)}
+ ${f(gt('توضیحات (اختیاری)','Notes (optional)'),'note',`<textarea class="field" name="note" maxlength="500" rows="3" placeholder="${gt('جزئیات دلخواه این یادآور','Optional details')}" >${esc(r?.note||'')}</textarea>`,true)}
+ </div><p class="form-help">${gt('این یادآور فقط برای اطلاع‌رسانی است و هیچ تغییری در موجودی حساب‌ها ایجاد نمی‌کند. اعلان مرورگر فقط در زمان باز بودن برنامه قابل‌ارائه است.','This reminder does not change account balances. Browser notifications are available only while the app is open.')}</p>`;
+ showModal(r?gt('ویرایش یادآور','Edit reminder'):gt('یادآور دلخواه جدید','New custom reminder'),body,'custom-reminder-form',gt('ذخیره یادآور','Save reminder'));
 }
-async function browserReminder(){if(state.locked||!state.data?.settings?.browserReminders||typeof Notification==='undefined'||Notification.permission!=='granted')return;
- const key=today()+':'+state.workspace;if(state.data.settings.lastBrowserReminder===key)return;
- const n=reminderItems().filter(x=>state.data.settings.reminderSnoozed?.[x.key]!==today()).length;
- if(!n)return;try{new Notification('حساب‌یار | یادآور مالی',{body:`${n} چک، قسط یا تعهد مالی نیازمند بررسی است.`,tag:'hesabyar-finance-due'});
- state.data.settings.lastBrowserReminder=key;await persist();}catch(e){console.warn('Browser reminder unavailable',e);}}
+function nextCustomReminderDate(r){
+ const current=r.dueDate,anchor=Number(r.anchorDay)||Number(current.slice(-2));
+ if(r.repeat==='daily'||r.repeat==='weekly'){
+  const step=r.repeat==='daily'?1:7;
+  const diff=Math.floor((Date.parse(today()+'T00:00:00Z')-Date.parse(current+'T00:00:00Z'))/86400000);
+  return addDays(current,step*Math.max(1,Math.floor(diff/step)+1));
+ }
+ if(r.repeat==='monthly'){
+  // Keep the calendar chosen when this reminder was created, even if display settings later change.
+  const id=CALENDAR_IDS.includes(r.repeatCalendar)?r.repeatCalendar:'gregorian';
+  const part=calendarParts(current,id);if(!part)return addMonthsAnchored(current,anchor);
+  let year=part.year,month=part.month,guard=0;
+  while(guard++<1200){
+   month++;if(month>12){month=1;year++;}
+   const length=calendarMonthLength(year,month,id);
+   const next=length?calendarToISO(year,month,Math.min(Number(r.anchorDay)||part.day,length),id):'';
+   if(next&&next>today())return next;
+  }
+  return addMonthsAnchored(current,anchor);
+ }
+ return '';
+}
+async function completeCustomReminder(id){
+ const r=customReminderRecords().find(x=>x.id===id);if(!r||r.completed)return;
+ const completedAt=new Date().toISOString();
+ if(r.repeat&&r.repeat!=='once'){
+  r.lastCompletedAt=completedAt;r.dueDate=nextCustomReminderDate(r);
+ }else {r.completed=true;r.completedAt=completedAt;}
+ delete state.data.settings.reminderSnoozed?.[customReminderKey(id)];
+ await persist();renderShell();toast(r.completed?gt('یادآور تکمیل شد.','Reminder completed.'):gt('انجام شد؛ موعد بعدی تنظیم شد.','Done; next occurrence scheduled.'));
+}
+async function reactivateCustomReminder(id){const r=customReminderRecords().find(x=>x.id===id);if(!r||!r.completed)return;r.completed=false;delete r.completedAt;await persist();renderShell();toast(gt('یادآور دوباره فعال شد.','Reminder reactivated.'));}
+async function removeCustomReminder(id){const w=ws(),r=customReminderRecords().find(x=>x.id===id);if(!r)return;if(!ask(gt('یادآور «'+r.title+'» حذف شود؟','Delete reminder "'+r.title+'"?')))return;w.customReminders=w.customReminders.filter(x=>x.id!==id);delete state.data.settings.reminderSnoozed?.[customReminderKey(id)];await persist();renderShell();toast(gt('یادآور حذف شد.','Reminder deleted.'));}
+function renderReminders(){
+ const auto=reminderItems().filter(r=>r.type!=='custom'),active=customReminderRecords().filter(r=>!r.completed).sort((a,b)=>a.dueDate.localeCompare(b.dueDate)||(a.time||'').localeCompare(b.time||'')),completed=customReminderRecords().filter(r=>r.completed).sort((a,b)=>(b.completedAt||'').localeCompare(a.completedAt||''));
+ const all=reminderItems(),due=all.filter(r=>r.date<=today()).length,near=all.filter(r=>r.date>today()).length;
+ return `<div class="section-heading"><div><p class="eyebrow">QABBILE REMINDER CENTER</p><h3>${gt('مرکز یادآورها','Reminder center')}</h3><p>${gt('یادآورهای دلخواه شما، چک‌ها، اقساط و تعهدات مالی در یک صفحه.','Custom reminders, checks, installments and financial obligations in one place.')}</p></div><button class="btn primary" data-action="new-custom-reminder">${icon('plus',17)} ${gt('یادآور جدید','New reminder')}</button></div>
+ <div class="section-note">${icon('info',18)} ${gt('یادآورها روی همین دستگاه ذخیره می‌شوند. اعلان مرورگر فقط با مجوز و هنگام باز بودن حساب‌یار ممکن است؛ در زمان بسته بودن برنامه اعلان خودکار تضمین نمی‌شود.','Reminders are stored on this device. Browser notifications require permission and the app to be open.')}</div>
+ <div class="v24-summary"><div><small>${gt('یادآورهای دلخواه فعال','Active custom reminders')}</small><b>${active.length}</b></div><div><small>${gt('موارد دارای هشدار','Due alerts')}</small><b class="${due?'color-red':''}">${due}</b></div><div><small>${gt('هشدارهای پیش رو','Upcoming alerts')}</small><b>${near}</b></div></div>
+ <section class="reminder-personal-section"><div class="reminder-section-heading"><div><h3>${gt('یادآورهای دلخواه من','My custom reminders')}</h3><p>${gt('موعدها، کارها و رویدادهای شخصی یا کاری را خودت ثبت کن.','Add your own events, tasks and important dates.')}</p></div><button class="btn secondary" data-action="reminder-show-completed">${state.reminderShowCompleted?gt('پنهان کردن تکمیل‌شده‌ها','Hide completed'):gt('تکمیل‌شده‌ها','Completed')} (${completed.length})</button></div>
+ <div class="reminder-custom-grid">${active.length?active.map(r=>{const snoozed=state.data.settings.reminderSnoozed?.[customReminderKey(r.id)]===today(),overdue=r.dueDate<today(),dueToday=r.dueDate===today(),lead=CUSTOM_REMINDER_LEADS.includes(Number(r.remindBefore))?Number(r.remindBefore):0,alertActive=r.dueDate<=addDays(today(),lead);return `<article class="panel reminder-custom-card ${overdue?'reminder-custom-overdue':''}"><div class="reminder-custom-head"><span class="pill ${overdue?'due-over':'accent'}">${overdue?gt('عقب‌افتاده','Overdue'):dueToday?gt('امروز','Today'):gt('برنامه‌ریزی‌شده','Scheduled')}</span><span class="reminder-custom-date">${fmtDate(r.dueDate)}${reminderTimeLabel(r.time)}</span></div><h4>${esc(r.title)}</h4>${r.note?`<p class="reminder-custom-note">${esc(r.note)}</p>`:''}<div class="reminder-custom-foot"><span>${gt('تکرار: ','Repeat: ')}${gt(reminderRepeatLabel[r.repeat]||'بدون تکرار',({once:'No repeat',daily:'Daily',weekly:'Weekly',monthly:'Monthly'})[r.repeat]||'No repeat')}</span><span>${lead?gt(lead+' روز قبل',lead+' days in advance'):gt('روز موعد','On due date')}${alertActive&&snoozed?' · '+gt('تا فردا پنهان','Snoozed until tomorrow'):''}</span></div><div class="v24-actions"><button class="btn sm primary" data-action="reminder-complete-custom" data-id="${esc(r.id)}">${icon('check',14)} ${gt('انجام شد','Done')}</button><button class="btn sm secondary" data-action="edit-custom-reminder" data-id="${esc(r.id)}">${gt('ویرایش','Edit')}</button><button class="btn sm ghost" data-action="reminder-snooze" data-key="${esc(customReminderKey(r.id))}">${gt('یادآوری فردا','Remind tomorrow')}</button><button class="btn sm ghost danger" data-action="remove-custom-reminder" data-id="${esc(r.id)}">${gt('حذف','Delete')}</button></div></article>`;}).join(''):`<div class="reminder-custom-empty">${icon('calendar',30)}<b>${gt('هنوز یادآور دلخواه نداری.','No custom reminders yet.')}</b><p>${gt('برای ثبت اولین یادآور، روی «یادآور جدید» بزن.','Tap New reminder to add your first one.')}</p><button class="btn primary" data-action="new-custom-reminder">${icon('plus',16)} ${gt('ساخت یادآور','Create reminder')}</button></div>`}</div>
+ ${state.reminderShowCompleted?`<div class="reminder-completed-list"><h4>${gt('یادآورهای تکمیل‌شده','Completed reminders')}</h4>${completed.length?completed.map(r=>`<div class="reminder-completed-row"><div><strong>${esc(r.title)}</strong><small>${fmtDate(r.dueDate)}</small></div><div class="v24-actions"><button class="btn sm secondary" data-action="reminder-reactivate-custom" data-id="${esc(r.id)}">${gt('فعال‌سازی مجدد','Reactivate')}</button><button class="btn sm ghost danger" data-action="remove-custom-reminder" data-id="${esc(r.id)}">${gt('حذف','Delete')}</button></div></div>`).join(''):`<p class="muted tiny">${gt('هنوز مورد تکمیل‌شده‌ای ثبت نشده.','No completed reminders yet.')}</p>`}</div>`:''}</section>
+ <section class="reminder-financial-section"><div class="reminder-section-heading"><div><h3>${gt('هشدارهای مالی خودکار','Automatic financial alerts')}</h3><p>${gt('چک‌های باز، اقساط و طلب/بدهی‌های سررسیددار به‌صورت خودکار نمایش داده می‌شوند.','Checks, installments and due debts appear automatically.')}</p></div><div class="reminder-actions"><button class="btn secondary" data-action="reminder-toggle-all">${state.reminderAll?gt('پنهان کردن موارد تعویق‌خورده','Hide snoozed alerts'):gt('نمایش موارد تعویق‌خورده','Show snoozed alerts')}</button><button class="btn secondary" data-action="nav" data-page="settings">${gt('تنظیم فاصله هشدار','Alert settings')}</button></div></div>
+ <div class="v24-cards">${(state.reminderAll?auto:auto.filter(r=>state.data.settings.reminderSnoozed?.[r.key]!==today())).length?(state.reminderAll?auto:auto.filter(r=>state.data.settings.reminderSnoozed?.[r.key]!==today())).map(r=>`<article class="panel v24-item reminder-item"><div class="flex-between"><span class="pill ${r.date<today()?'due-over':''}">${r.date<today()?gt('عقب‌افتاده','Overdue'):r.date===today()?gt('امروز','Today'):gt('نزدیک','Upcoming')}</span><span class="muted tiny">${r.type==='check'?gt('چک','Check'):r.type==='installment'?gt('قسط','Installment'):gt('بدهی/طلب','Debt/Receivable')} · ${esc(r.extra)}</span></div><h4>${esc(r.label)}</h4><div class="v24-main-amount">${amountLabel(r.amount,r.currency)}</div><p class="muted">${gt('سررسید: ','Due: ')}${fmtDate(r.date)}</p><div class="v24-actions"><button class="btn sm primary" data-action="reminder-open" data-type="${r.type}" data-id="${esc(r.id)}">${r.type==='check'?gt('مشاهده چک','View check'):gt('مشاهده بدهی / اقساط','View debt / installments')}</button><button class="btn sm secondary" data-action="reminder-snooze" data-key="${esc(r.key)}">${gt('یادآوری فردا','Remind tomorrow')}</button></div></article>`).join(''):`<div class="reminder-custom-empty"><b>${gt('هشدار مالی فعالی در این بازه نیست.','No financial alerts in this window.')}</b></div>`}</div></section>`;
+}
+async function browserReminder(){
+ if(state.locked||!state.data?.settings?.browserReminders||typeof Notification==='undefined'||Notification.permission!=='granted')return;
+ const due=reminderItems().filter(x=>state.data.settings.reminderSnoozed?.[x.key]!==today()&&(x.type!=='custom'||!x.time||x.date!==today()||x.time<=currentTime()));
+ if(!due.length)return;
+ const key=today()+':'+state.workspace+':'+due.map(r=>r.key).sort().join('|');
+ if(state.data.settings.lastBrowserReminder===key)return;
+ try{new Notification('حساب‌یار | یادآورها',{body:`${due.length} یادآور دلخواه یا تعهد مالی نیازمند بررسی است.`,tag:'hesabyar-finance-due'});
+ state.data.settings.lastBrowserReminder=key;await persist();}catch(e){console.warn('Browser reminder unavailable',e);}
+}
 async function enableBrowserReminders(){if(typeof Notification==='undefined'||!globalThis.isSecureContext)throw Error('اعلان مرورگر فقط روی HTTPS و مرورگر سازگار پشتیبانی می‌شود.');
  const permission=await Notification.requestPermission();if(permission!=='granted')throw Error('مجوز اعلان داده نشد؛ یادآورهای داخل برنامه همچنان فعال هستند.');state.data.settings.browserReminders=true;await persist();await browserReminder();renderShell();toast('اعلان مرورگر هنگام باز بودن برنامه فعال شد.');}
 
@@ -789,7 +1016,7 @@ async function unlockPinFromForm(form){if(Date.now()<state.pinBlockedUntil){pinL
 
 function renderSettings(){const cats=ws().categories;const backupAge=state.data.settings.lastBackup?Math.floor((Date.now()-Date.parse(state.data.settings.lastBackup))/864e5):999;return `${backupAge>7?`<div class="section-note v24-attention">${icon('shield',18)} بیش از یک هفته از آخرین پشتیبان گذشته است؛ بهتر است نسخه رمزدار تازه بگیری.</div>`:''}<div class="section-heading"><div><p class="eyebrow">کنترل و شخصی‌سازی</p><h3>تنظیمات برنامه</h3><p>نمایش، خروجی و دسته‌بندی‌های مالی خود را مدیریت کن.</p></div></div>
  <section class="panel spaced security-panel"><div class="split-title"><div><p class="eyebrow">حریم خصوصی</p><h3>قفل PIN برنامه</h3><p class="panel-sub">قفل اختیاری برای جلوگیری از دسترسی معمول به محیط حساب‌یار</p></div>${icon('lock',23)}</div><div class="settings-actions">${state.data.settings.pinLock?`<button class="btn primary" data-action="pin-lock">${icon('lock',16)} قفل‌کردن الان</button><button class="btn secondary" data-action="pin-setup">تغییر PIN</button><button class="btn secondary" data-action="pin-disable">غیرفعال‌کردن قفل</button>`:`<button class="btn primary" data-action="pin-setup">${icon('lock',16)} فعال‌سازی قفل PIN</button>`}</div><p class="setting-caption">PIN شامل ۶ تا ۱۲ رقم است. این قابلیت رمزگذاری داده‌های موجود در IndexedDB نیست؛ برای حفاظت از فایل پشتیبان از گزینه پشتیبان رمزدار استفاده کن.</p></section>
- <section class="panel spaced security-panel"><div class="split-title"><div><p class="eyebrow">اطلاع‌رسانی</p><h3>یادآور چک و اقساط</h3><p class="panel-sub">هشدارهای داخل برنامه برای تمام چک‌های در انتظار و اقساط تسویه‌نشده</p></div>${icon('bell',23)}</div><div class="setting-row"><div><b>از چند روز قبل یادآوری شود؟</b><p>موارد سررسیدگذشته همیشه نمایش داده می‌شوند.</p></div><select class="select" data-action-change="reminder-days">${REMINDER_CHOICES.map(d=>`<option value="${d}" ${Number(state.data.settings.reminderDays||7)===d?'selected':''}>${d} روز</option>`).join('')}</select></div><div class="settings-actions"><button class="btn secondary" data-action="nav" data-page="reminders">${icon('bell',16)} مشاهده یادآورها</button>${state.data.settings.browserReminders?`<button class="btn secondary" data-action="reminder-browser-disable">غیرفعال‌کردن اعلان مرورگر</button>`:`<button class="btn secondary" data-action="reminder-browser-enable">درخواست مجوز اعلان مرورگر</button>`}</div><p class="setting-caption">اعلان مرورگر تنها زمانی ممکن است که برنامه باز باشد؛ این برنامه سرویس اعلان پس‌زمینه ندارد.</p></section>
+ <section class="panel spaced security-panel"><div class="split-title"><div><p class="eyebrow">اطلاع‌رسانی</p><h3>مرکز یادآورها</h3><p class="panel-sub">هشدار چک‌ها، اقساط و یادآورهای دلخواه داخل برنامه</p></div>${icon('bell',23)}</div><div class="setting-row"><div><b>از چند روز قبل یادآوری شود؟</b><p>موارد سررسیدگذشته همیشه نمایش داده می‌شوند.</p></div><select class="select" data-action-change="reminder-days">${REMINDER_CHOICES.map(d=>`<option value="${d}" ${Number(state.data.settings.reminderDays||7)===d?'selected':''}>${d} روز</option>`).join('')}</select></div><div class="settings-actions"><button class="btn secondary" data-action="nav" data-page="reminders">${icon('bell',16)} مشاهده یادآورها</button>${state.data.settings.browserReminders?`<button class="btn secondary" data-action="reminder-browser-disable">غیرفعال‌کردن اعلان مرورگر</button>`:`<button class="btn secondary" data-action="reminder-browser-enable">درخواست مجوز اعلان مرورگر</button>`}</div><p class="setting-caption">اعلان مرورگر تنها زمانی ممکن است که برنامه باز باشد؛ این برنامه سرویس اعلان پس‌زمینه ندارد.</p></section>
  <section class="panel spaced hy-calendar-settings" aria-label="${gt('تنظیمات تقویم','Calendar preferences')}"><div class="split-title"><div><p class="eyebrow">${gt('تاریخ و تقویم','DATES & CALENDAR')}</p><h3>${gt('نوع تقویم برنامه','App calendar')}</h3><p class="panel-sub">${gt('انتخاب شما در حساب‌ها، تراکنش‌ها، چک‌ها، اقساط، گزارش‌ها و فرم‌ها اعمال می‌شود.','Your choice applies to accounts, transactions, checks, installments, reports and date fields.')}</p></div>${icon('calendar',23)}</div><div class="hy-calendar-options" role="group" aria-label="${gt('انتخاب نوع تقویم','Choose calendar')}">${[['persian',gt('شمسی','Solar Hijri')],['gregorian',gt('میلادی','Gregorian')],['islamic',gt('قمری','Hijri')]].map(([id,label])=>`<button type="button" class="hy-calendar-option ${selectedCalendar()===id?'is-selected':''}" data-action="choose-calendar" data-calendar="${id}" aria-pressed="${selectedCalendar()===id}"><strong>${label}</strong><small>${formatCalendarDate(today(),id)}</small>${selectedCalendar()===id?icon('check',17):''}</button>`).join('')}</div><p class="setting-caption">${gt('تمام تاریخ‌های قبلی محفوظ می‌مانند. تاریخ قمری بر پایه تقویم محاسباتی ام‌القری است و ممکن است با رؤیت محلی هلال یک روز اختلاف داشته باشد.','Existing dates remain unchanged. Hijri dates use the computed Umm al-Qura calendar and may differ from local moon sightings by one day.')}</p></section>
 <section class="panel spaced hy-visual-settings" aria-label="تنظیمات جلوه‌های ویژه"><div class="split-title"><div><p class="eyebrow">${gt('تجربه بصری','VISUAL EXPERIENCE')}</p><h3>${gt('جلوه‌های ویژه حساب‌یار','Hesabyar visual effects')}</h3><p class="panel-sub">${gt('حرکت‌ها و نورپردازی ظریف؛ بدون تغییر محاسبات یا اطلاعات مالی','Subtle motion and lighting without changing financial data or calculations')}</p></div>${icon('theme',23)}</div><div class="hy-fx-selector" role="group" aria-label="${gt('میزان جلوه‌های ویژه','Visual effects intensity')}">${[['full',gt('کامل','Full'),gt('جلوه‌های نرم و کامل','Enhanced motion and glow')],['subtle',gt('ملایم','Subtle'),gt('حرکت‌های کوتاه و سبک','Quick, refined motion')],['off',gt('خاموش','Off'),gt('بدون انیمیشن اضافی','No additional animation')]].map(([id,label,info])=>`<button class="hy-fx-choice ${requestedFx()===id?'selected':''}" data-action="choose-visual-effects" data-effects="${id}" aria-pressed="${requestedFx()===id}"><strong>${label}</strong><small>${info}</small>${requestedFx()===id?icon('check',17):''}</button>`).join('')}</div><p class="setting-caption">${gt('اگر کاهش حرکت در تنظیمات دستگاه فعال باشد، انیمیشن‌ها به احترام آن خاموش می‌شوند.','If Reduce Motion is enabled on your device, animations are disabled automatically.')}</p></section>
 <div class="panel theme-panel"><div class="split-title"><div><p class="eyebrow">ظاهر برنامه</p><h3>فضایی که چشم را خسته نکند</h3><p class="panel-sub">۱۱ تم بازطراحی‌شده؛ با تمرکز بر خوانایی بالا، حس لوکس و تجربه حرفه‌ای</p></div>${icon('theme',22)}</div><div class="theme-grid">${THEME_OPTIONS.map(([id,title,desc])=>`<button type="button" class="theme-option theme-${id} ${state.data.settings.theme===id?'is-selected':''}" data-action="choose-theme" data-theme="${id}" aria-pressed="${state.data.settings.theme===id}"><span class="theme-preview"><span class="preview-sidebar"></span><span class="preview-card big"></span><span class="preview-card one"></span><span class="preview-card two"></span><span class="preview-accent"></span></span><span class="theme-title">${title} ${state.data.settings.theme===id?icon('check',16):''}</span><span class="theme-desc">${desc}</span></button>`).join('')}</div></div>
@@ -825,12 +1052,19 @@ function accountUsed(id){return ws().transactions.some(t=>t.accountId===id||t.fr
 function download(content,name,type){const blob=content instanceof Blob?content:new Blob([content],{type});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2500)}
 function csvExport(){const rows=filterActivities();const cols=(locale()==='en'?['Gregorian date',calendarLabel()+' date','Time','Type','Category','Contact','Account','Destination account','Source amount','Source currency','Destination amount','Destination currency','Notes']:['تاریخ میلادی','تاریخ '+calendarLabel(),'ساعت','نوع','دسته','طرف حساب','حساب','حساب مقصد','مبلغ مبدأ','ارز مبدأ','مبلغ مقصد','ارز مقصد','توضیحات']);const clean=v=>{let s=String(v??'');if(/^[\s]*[=+@-]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};let data=[cols,...rows.map(t=>{const a=findAccount(t.accountId||t.fromAccountId),to=findAccount(t.toAccountId);return[t.date,fmtDate(t.date),t.time||'',typeLabel(t.type),(locale()==='en'?window.HY_I18N?.translate(t.category||''):t.category)||'',t.party||'',t.type==='transfer'?accountName(t.fromAccountId):accountName(t.accountId),to?.name||'',t.amount,a?.currency||'',t.type==='transfer'?t.receivedAmount:'',to?.currency||'',t.note||'']})];download('\ufeff'+data.map(row=>row.map(clean).join(',')).join('\r\n'),`hesabyar-${state.workspace}-${today()}.csv`,'text/csv;charset=utf-8');toast('خروجی CSV آماده شد.')}
 async function jsonBackup(){state.data.settings.lastBackup=new Date().toISOString();await persist();const json=JSON.stringify(state.data,null,2);download(json,`hesabyar-full-backup-${today()}.json`,'application/json;charset=utf-8');toast('فایل پشتیبان هر دو دفتر آماده شد. آن را در جایی امن نگهداری کن.');renderShell()}
-function validateBackup(obj){if(!obj||obj.version!==1||!obj.workspaces||typeof obj.workspaces!=='object')return false;for(const w of ['personal','business']){const x=obj.workspaces[w];if(!x||!Array.isArray(x.accounts)||!Array.isArray(x.transactions)||!Array.isArray(x.debts)||!Array.isArray(x.budgets)||!x.categories||!Array.isArray(x.categories.income)||!Array.isArray(x.categories.expense))return false;if(x.accounts.length>20000||x.transactions.length>250000||x.debts.length>100000||((x.checks||[]).length>100000)||((x.recurring||[]).length>100000)||((x.goals||[]).length>100000))return false}return true}
-async function restoreFile(file){if(!file)return;if(file.size>55*1024*1024)throw Error('فایل بزرگ‌تر از حد مجاز است.');let obj=JSON.parse(await file.text());if(obj?.format==='hesabyar-encrypted-v1'){const pwd=window.prompt('گذرواژه فایل پشتیبان رمزدار را وارد کنید:');if(!pwd)return;obj=await decryptBackup(obj,pwd);}if(!validateBackup(obj))throw Error('فرمت پشتیبان حساب‌یار معتبر نیست.');if(!ask('بازیابی، تمام اطلاعات فعلی هر دو دفتر را جایگزین می‌کند. مطمئنی؟'))return;const previousLanguage=locale();state.data=obj;for(const w of Object.values(state.data.workspaces))for(const key of ['checks','recurring','goals'])if(!Array.isArray(w[key]))w[key]=[];state.data.settings={...(obj.settings||{}),theme:({dark:'night',light:'studio',burgundy:'sage'}[obj.settings?.theme]||obj.settings?.theme)};state.data.settings.theme=THEME_OPTIONS.map(t=>t[0]).includes(state.data.settings.theme)?state.data.settings.theme:'studio';state.data.settings.language=obj.settings?.language==='en'||obj.settings?.language==='fa'?obj.settings.language:previousLanguage;state.workspace='personal';state.page='dashboard';state.locked=!!state.data.settings.pinLock;await persist();renderShell();if(state.locked)pinLockScreen();toast('پشتیبان با موفقیت بازیابی شد.')}
+function validateBackup(obj){if(!obj||obj.version!==1||!obj.workspaces||typeof obj.workspaces!=='object')return false;for(const w of ['personal','business']){const x=obj.workspaces[w];if(!x||!Array.isArray(x.accounts)||!Array.isArray(x.transactions)||!Array.isArray(x.debts)||!Array.isArray(x.budgets)||!x.categories||!Array.isArray(x.categories.income)||!Array.isArray(x.categories.expense))return false;if(x.accounts.length>20000||x.transactions.length>250000||x.debts.length>100000||((x.checks||[]).length>100000)||((x.recurring||[]).length>100000)||((x.goals||[]).length>100000)||((x.customReminders||[]).length>100000))return false}return true}
+async function restoreFile(file){if(!file)return;if(file.size>55*1024*1024)throw Error('فایل بزرگ‌تر از حد مجاز است.');let obj=JSON.parse(await file.text());if(obj?.format==='hesabyar-encrypted-v1'){const pwd=window.prompt('گذرواژه فایل پشتیبان رمزدار را وارد کنید:');if(!pwd)return;obj=await decryptBackup(obj,pwd);}if(!validateBackup(obj))throw Error('فرمت پشتیبان حساب‌یار معتبر نیست.');if(!ask('بازیابی، تمام اطلاعات فعلی هر دو دفتر را جایگزین می‌کند. مطمئنی؟'))return;const previousLanguage=locale();state.data=obj;for(const w of Object.values(state.data.workspaces))for(const key of ['checks','recurring','goals','customReminders'])if(!Array.isArray(w[key]))w[key]=[];state.data.settings={...(obj.settings||{}),theme:({dark:'night',light:'studio',burgundy:'sage'}[obj.settings?.theme]||obj.settings?.theme)};state.data.settings.theme=THEME_OPTIONS.map(t=>t[0]).includes(state.data.settings.theme)?state.data.settings.theme:'studio';state.data.settings.language=obj.settings?.language==='en'||obj.settings?.language==='fa'?obj.settings.language:previousLanguage;state.workspace='personal';state.page='dashboard';state.locked=!!state.data.settings.pinLock;await persist();renderShell();if(state.locked)pinLockScreen();toast('پشتیبان با موفقیت بازیابی شد.')}
 function receiptOpen(id){const t=ws().transactions.find(x=>x.id===id);if(!t?.receipt?.data)return;const a=document.createElement('a');a.href=t.receipt.data;a.download=t.receipt.name||'receipt';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
 function processReceipt(file){return new Promise((resolve,reject)=>{if(!file)return resolve(null);if(file.size>2*1024*1024)return reject(Error('حجم رسید باید کمتر از ۲ مگابایت باشد.'));if(!file.type.startsWith('image/')&&file.type!=='application/pdf')return reject(Error('فقط تصویر یا PDF پذیرفته می‌شود.'));const r=new FileReader();r.onload=()=>resolve({name:file.name.slice(0,120),data:r.result,type:file.type});r.onerror=()=>reject(Error('فایل خوانده نشد.'));r.readAsDataURL(file)})}
 function value(form,key){return Array.from(form.elements).find(el=>el.name===key&&!el.disabled)?.value?.trim()||''}
-async function saveForm(form){const formId=form.dataset.form;const w=ws();if(formId==='fx-rates-form'){const next={};for(const cur of FX_EDITABLE){const raw=value(form,'fx_'+cur);if(!raw)continue;const parsed=num(raw);if(!Number.isFinite(parsed)||parsed<=0||parsed>=1e15||!/^[0-9۰-۹٠-٩,٬٫.\s]+$/.test(raw))throw Error('نرخ '+CURRENCIES[cur]+' معتبر نیست. عدد مثبت وارد کن.');next[cur]=parsed;}state.data.settings.fxToIRT=next;state.data.settings.fxRatesUpdatedAt=new Date().toISOString();await persist();renderShell();toast('نرخ‌های تبدیل ذخیره شدند. موجودی‌ها با نرخ‌های جدید نمایش داده می‌شوند.');return;}if(formId==='check-form'||formId==='check-clear-form'){for(const input of form.querySelectorAll('[data-jalali-input]'))if(!checkJalaliSync(input,true))throw Error(checkText('تاریخ شمسی معتبر وارد کن.','Enter a valid Jalali date.'));}
+async function saveForm(form){const formId=form.dataset.form;const w=ws();if(formId==='fx-rates-form'){const next={};for(const cur of FX_EDITABLE){const raw=value(form,'fx_'+cur);if(!raw)continue;const parsed=num(raw);if(!Number.isFinite(parsed)||parsed<=0||parsed>=1e15||!/^[0-9۰-۹٠-٩,٬٫.\s]+$/.test(raw))throw Error('نرخ '+CURRENCIES[cur]+' معتبر نیست. عدد مثبت وارد کن.');next[cur]=parsed;}state.data.settings.fxToIRT=next;state.data.settings.fxRatesUpdatedAt=new Date().toISOString();await persist();renderShell();toast('نرخ‌های تبدیل ذخیره شدند. موجودی‌ها با نرخ‌های جدید نمایش داده می‌شوند.');return;}if(formId==='custom-reminder-form'){
+ const id=value(form,'id'),title=value(form,'title'),dueDate=value(form,'dueDate'),time=value(form,'time'),repeat=value(form,'repeat'),remindBefore=Number(value(form,'remindBefore')),note=value(form,'note');
+ if(title.length<2||title.length>100||!isISODate(dueDate)||(time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))||!CUSTOM_REMINDER_REPEAT.includes(repeat)||!CUSTOM_REMINDER_LEADS.includes(remindBefore)||note.length>500)throw Error(gt('عنوان، تاریخ یا تنظیمات یادآور معتبر نیست.','Please check the reminder title, date and settings.'));
+ const old=w.customReminders.find(r=>r.id===id),repeatCalendar=selectedCalendar(),dateParts=calendarParts(dueDate,repeatCalendar);const payload={title,dueDate,time,repeat,remindBefore,note,repeatCalendar,anchorDay:dateParts?.day||Number(dueDate.slice(-2)),completed:false,updatedAt:new Date().toISOString()};
+ if(old){Object.assign(old,payload);delete old.completedAt;}else w.customReminders.push({id:uid(),...payload,createdAt:new Date().toISOString()});
+ if(old)delete state.data.settings.reminderSnoozed?.[customReminderKey(old.id)];
+ }
+ else if(formId==='check-form'||formId==='check-clear-form'){for(const input of form.querySelectorAll('[data-jalali-input]'))if(!checkJalaliSync(input,true))throw Error(checkText('تاریخ شمسی معتبر وارد کن.','Enter a valid Jalali date.'));}
  for(const input of form.querySelectorAll('[data-calendar-display]'))if(!syncCalendarField(input)){input.reportValidity();throw Error('تاریخ واردشده معتبر نیست.');}
  if(formId==='account-form'){const id=value(form,'id'),name=value(form,'name'),type=value(form,'type'),currency=value(form,'currency'),openingBalance=num(value(form,'openingBalance'));if(!name||!ACCOUNT_TYPES[type]||!CURRENCIES[currency]||!validCurrencyAmount(openingBalance,currency,true))throw Error('اطلاعات حساب معتبر نیست.');const old=w.accounts.find(a=>a.id===id);if(old){if(old.currency!==currency&&accountUsed(id))throw Error('ارز حساب دارای گردش قابل تغییر نیست.');Object.assign(old,{name,type,currency,openingBalance})}else w.accounts.push({id:uid(),name,type,currency,openingBalance,createdAt:new Date().toISOString()})}
  else if(formId==='tx-form'){const id=value(form,'id'),type=value(form,'type'),amount=num(value(form,'amount')),date=value(form,'date'),time=value(form,'time'),party=value(form,'party'),note=value(form,'note'),category=value(form,'category');if(!TX_TYPES[type]||!validAmount(amount)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(time))throw Error('مبلغ، نوع، تاریخ یا ساعت معتبر نیست.');let t={id:id||uid(),type,amount,date,time,party,note,category:((type==='income'||type==='expense')?category:''),createdAt:new Date().toISOString()};if(type==='transfer'){const fromAccountId=value(form,'fromAccountId'),toAccountId=value(form,'toAccountId'),from=findAccount(fromAccountId),to=findAccount(toAccountId);if(!from||!to||from.id===to.id)throw Error('مبدأ و مقصد معتبر و متفاوت انتخاب کن.');const receivedAmount=from.currency===to.currency?amount:num(value(form,'receivedAmount'));if(!validCurrencyAmount(amount,from.currency)||!validCurrencyAmount(receivedAmount,to.currency))throw Error('مبلغ انتقال یا دقت اعشار ارز انتخابی معتبر نیست.');Object.assign(t,{fromAccountId,toAccountId,receivedAmount,category:''})}else{const accountId=value(form,'accountId');const account=findAccount(accountId);if(!account)throw Error('یک حساب معتبر انتخاب کن.');if(!validCurrencyAmount(amount,account.currency))throw Error('مبلغ یا تعداد رقم‌های اعشار این ارز معتبر نیست.');t.accountId=accountId}
@@ -864,6 +1098,7 @@ async function handleClick(ev){if(state.locked)return;if(ev.target.matches('[dat
   if(action.startsWith('calendar-')){calendarPickerAction(a);return;}
  if(action==='guide-intro-dismiss')await dismissGuideWelcome();
  else if(action==='guide-intro-start'){await dismissGuideWelcome();showTourStep(0)}
+ else if(action==='fx-market-filter'){if(!FX_MARKET_FILTERS.includes(a.dataset.value))return;state.fxMarketFilter=a.dataset.value;updateFxMarketResults()}
  else if(action==='guide-tour-start')showTourStep(0);
  else if(action==='guide-tour-next')showTourStep(state.tourStep+1);
  else if(action==='guide-tour-prev')showTourStep(state.tourStep-1);
@@ -871,11 +1106,18 @@ async function handleClick(ev){if(state.locked)return;if(ev.target.matches('[dat
  else if(action==='guide-detail')openGuideDetail(id);
  else if(action==='guide-filter'){state.guideGroup=a.dataset.group;updateGuideResults()}
  else if(action==='guide-open'){const t=guideTopic(id);closeModal();state.page=t.page;state.menu=false;renderShell();window.scrollTo(0,0)}
+ else if(action==='help-context'&&state.page==='fx-market'){state.page='settings';renderShell();toast('برای جزئیات و تنظیم منابع نرخ‌ها به تنظیمات مراجعه کن.')}
  else if(action==='help-context')openGuideDetail(({dashboard:'overview',accounts:'accounts',transactions:'transactions',debts:'debts',checks:'debts',recurring:'transactions',goals:'goals',reports:'reports',settings:'backup'})[state.page]||'overview');
  else if(action==='switch-language'||action==='choose-language'){state.data.settings.language=action==='switch-language'?(locale()==='en'?'fa':'en'):(a.dataset.language==='en'?'en':'fa');await persist();closeModal();renderShell()}else if(action==='choose-theme'){state.data.settings.theme=a.dataset.theme;await persist();renderShell()} else if(action==='choose-calendar'){const choice=a.dataset.calendar;if(!CALENDAR_IDS.includes(choice))return;state.data.settings.calendar=choice;state.reportMonth=monthNow();await persist();closeModal();renderShell();toast(gt('تقویم برنامه تغییر کرد.','Calendar preference updated.'));} else if(action==='choose-visual-effects'){const mode=a.dataset.effects;if(!FX_MODES.includes(mode))return;state.data.settings.visualEffects=mode;await persist();renderShell()} else if(action==='tx-kind'){const el=document.getElementById('tx-type');if(el){el.value=a.dataset.kind;updateTxModal()}} else if(action==='nav'){if(state.modal)closeModal();state.page=a.dataset.page;state.menu=false;renderShell();window.scrollTo(0,0)}
  else if(action==='workspace'){state.workspace=a.dataset.workspace;state.page='dashboard';state.filter={q:'',type:'all',account:'all',from:'',to:''};state.menu=false;renderShell()}
  else if(action==='toggle-menu'){state.menu=!state.menu;renderShell()}
  else if(action==='close-menu'){state.menu=false;renderShell()}
+ else if(action==='new-custom-reminder')reminderModal();
+ else if(action==='edit-custom-reminder')reminderModal(id);
+ else if(action==='reminder-complete-custom')await completeCustomReminder(id);
+ else if(action==='reminder-reactivate-custom')await reactivateCustomReminder(id);
+ else if(action==='remove-custom-reminder')await removeCustomReminder(id);
+ else if(action==='reminder-show-completed'){state.reminderShowCompleted=!state.reminderShowCompleted;renderShell();}
  else if(action==='reminder-toggle-all'){state.reminderAll=!state.reminderAll;renderShell();}
  else if(action==='reminder-snooze'){state.data.settings.reminderSnoozed=state.data.settings.reminderSnoozed||{};state.data.settings.reminderSnoozed[a.dataset.key]=today();await persist();renderShell();toast('تا فردا پنهان شد.');}
  else if(action==='reminder-open'){state.page=a.dataset.type==='check'?'checks':'debts';renderShell();window.scrollTo(0,0);}
@@ -907,11 +1149,12 @@ async function handleChange(ev){if(state.locked)return;const el=ev.target;
  if(el.dataset.actionChange==='reminder-days'){state.data.settings.reminderDays=REMINDER_CHOICES.includes(Number(el.value))?Number(el.value):7;await persist();renderShell();return;}
  if(el.dataset.actionChange==='fx-mode'){if(!['auto','manual'].includes(el.value))return;state.data.settings.fxMode=el.value;await persist();renderShell();if(el.value==='auto')refreshFxRates({force:true,silent:false}).catch(()=>{});return;}
  if(el.dataset.actionChange==='currency'){ws().reportCurrency=el.value;await persist();renderShell()}
+  if(el.dataset.actionChange==='fx-market-base'){if(!CURRENCIES[el.value])return;state.data.settings.fxMarketBase=el.value;await persist();renderShell();return;}
  if(el.dataset.actionChange==='report-month'){if(/^\d{4}-\d{2}$/.test(el.value)){state.reportMonth=el.value;renderShell()}}
  if(el.dataset.filter){state.filter[el.dataset.filter]=el.value;renderShell()}}
 let filterTimer;
-function handleInput(ev){if(state.locked)return;const el=ev.target;if(el.dataset.jalaliInput){checkJalaliSync(el);return;} if(el.dataset.calendarDisplay){syncCalendarField(el);return;} if(el.hasAttribute('data-guide-search')){state.guideQuery=el.value;updateGuideResults();return}if(el.dataset.filter==='q'){state.filter.q=el.value;clearTimeout(filterTimer);filterTimer=setTimeout(()=>{const focused=document.activeElement===el,sel=focused?el.selectionStart:null;renderShell();if(focused){const input=document.querySelector('[data-filter=q]');input?.focus();if(sel!==null)input?.setSelectionRange(sel,sel)}},230)}}
-async function init(){try{idb=await dbOpen();const storedData=await dbGet();const isFirstVisit=!storedData;state.data=storedData||newData();if(!state.data?.workspaces?.personal||!state.data.workspaces.business)throw Error('ساختار داده معتبر نیست.');if(!state.data.settings)state.data.settings={theme:'dark'};if(!state.data.workspaces.personal.budgets)state.data.workspaces.personal.budgets=[];if(!state.data.workspaces.business.budgets)state.data.workspaces.business.budgets=[];for(const w of Object.values(state.data.workspaces)){for(const key of ['checks','recurring','goals'])if(!Array.isArray(w[key]))w[key]=[];}state.data.settings.theme=({dark:'night',light:'studio',burgundy:'sage'}[state.data.settings.theme]||state.data.settings.theme);state.data.settings.theme=THEME_OPTIONS.map(t=>t[0]).includes(state.data.settings.theme)?state.data.settings.theme:'studio';state.data.settings.language=state.data.settings.language==='en'?'en':'fa';state.data.settings.calendar=CALENDAR_IDS.includes(state.data.settings.calendar)?state.data.settings.calendar:(state.data.settings.language==='en'?'gregorian':'persian');state.reportMonth=monthNow();state.data.settings.visualEffects=FX_MODES.includes(state.data.settings.visualEffects)?state.data.settings.visualEffects:'subtle';state.data.settings.fxToIRT=state.data.settings.fxToIRT&&typeof state.data.settings.fxToIRT==='object'&&!Array.isArray(state.data.settings.fxToIRT)?state.data.settings.fxToIRT:{};state.data.settings.fxMode=state.data.settings.fxMode==='manual'?'manual':'auto';for(const key of ['fxAutoToIRT','fxAutoTimes','fxAutoStale','fxAutoChanges'])if(!state.data.settings[key]||typeof state.data.settings[key]!=='object'||Array.isArray(state.data.settings[key]))state.data.settings[key]={};state.data.settings.reminderDays=REMINDER_CHOICES.includes(Number(state.data.settings.reminderDays))?Number(state.data.settings.reminderDays):7;state.locked=!!state.data.settings.pinLock;if(state.locked)pinLockScreen();await persist();renderShell();document.addEventListener('click',handleClick);document.addEventListener('change',handleChange);document.addEventListener('input',handleInput);document.addEventListener('submit',async e=>{if(e.target.id==='pin-unlock-form'){e.preventDefault();const btn=e.target.querySelector('button[type=submit]');if(btn)btn.disabled=true;try{await unlockPinFromForm(e.target)}catch(error){pinLockScreen(error.message||'خطا در بررسی PIN')}finally{if(btn?.isConnected)btn.disabled=false}return;}if(state.locked){e.preventDefault();return;}const form=e.target.closest('[data-form]');if(!form)return;e.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;try{await saveForm(form)}catch(error){toast(error.message||'ثبت انجام نشد.');console.error(error);submit.disabled=false}});document.addEventListener('keydown',e=>{if(state.locked)return;if(e.key==='Escape'){if(state.tourActive)endTour();else if(document.getElementById('guide-welcome-root')?.innerHTML)dismissGuideWelcome();else if(state.modal)closeModal();else if(state.menu){state.menu=false;renderShell()}}if(e.ctrlKey&&e.key==='Enter'&&state.modal){const form=document.querySelector('#modal-root form');form?.requestSubmit()}});if(window.matchMedia){const mq=window.matchMedia('(prefers-reduced-motion: reduce)');mq.addEventListener?.('change',syncVisualEffects);}if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if(isFirstVisit&&!state.data.settings.guideIntroSeen&&!state.locked)showGuideWelcome();if(!state.locked)browserReminder().catch(()=>{});if(!state.locked)refreshFxRates({silent:true}).catch(()=>{});setInterval(()=>{if(!document.hidden&&!state.locked&&fxMode()==='auto')refreshFxRates({silent:true}).catch(()=>{});},FX_INTERVAL_MS);document.addEventListener('visibilitychange',()=>{if(document.hidden){state.backgroundAt=Date.now();return;}if(state.data.settings.pinLock&&state.backgroundAt&&Date.now()-state.backgroundAt>2*60*1000){engagePinLock();}else if(!state.locked){browserReminder().catch(()=>{});if(fxMode()==='auto')refreshFxRates({silent:true}).catch(()=>{});}});window.addEventListener('resize',()=>{if(state.tourActive)requestAnimationFrame(updateTourOverlay)});window.addEventListener('scroll',()=>{if(state.tourActive)requestAnimationFrame(updateTourOverlay)},{passive:true});
+function handleInput(ev){if(state.locked)return;const el=ev.target;if(el.dataset.fxMarketSearch!==undefined){state.fxMarketQuery=el.value;updateFxMarketResults();return;}if(el.dataset.jalaliInput){checkJalaliSync(el);return;} if(el.dataset.calendarDisplay){syncCalendarField(el);return;} if(el.hasAttribute('data-guide-search')){state.guideQuery=el.value;updateGuideResults();return}if(el.dataset.filter==='q'){state.filter.q=el.value;clearTimeout(filterTimer);filterTimer=setTimeout(()=>{const focused=document.activeElement===el,sel=focused?el.selectionStart:null;renderShell();if(focused){const input=document.querySelector('[data-filter=q]');input?.focus();if(sel!==null)input?.setSelectionRange(sel,sel)}},230)}}
+async function init(){try{idb=await dbOpen();const storedData=await dbGet();const isFirstVisit=!storedData;state.data=storedData||newData();if(!state.data?.workspaces?.personal||!state.data.workspaces.business)throw Error('ساختار داده معتبر نیست.');if(!state.data.settings)state.data.settings={theme:'dark'};if(!state.data.workspaces.personal.budgets)state.data.workspaces.personal.budgets=[];if(!state.data.workspaces.business.budgets)state.data.workspaces.business.budgets=[];for(const w of Object.values(state.data.workspaces)){for(const key of ['checks','recurring','goals','customReminders'])if(!Array.isArray(w[key]))w[key]=[];}state.data.settings.theme=({dark:'night',light:'studio',burgundy:'sage'}[state.data.settings.theme]||state.data.settings.theme);state.data.settings.theme=THEME_OPTIONS.map(t=>t[0]).includes(state.data.settings.theme)?state.data.settings.theme:'studio';state.data.settings.language=state.data.settings.language==='en'?'en':'fa';state.data.settings.calendar=CALENDAR_IDS.includes(state.data.settings.calendar)?state.data.settings.calendar:(state.data.settings.language==='en'?'gregorian':'persian');state.reportMonth=monthNow();state.data.settings.visualEffects=FX_MODES.includes(state.data.settings.visualEffects)?state.data.settings.visualEffects:'subtle';state.data.settings.fxToIRT=state.data.settings.fxToIRT&&typeof state.data.settings.fxToIRT==='object'&&!Array.isArray(state.data.settings.fxToIRT)?state.data.settings.fxToIRT:{};state.data.settings.fxMode=state.data.settings.fxMode==='manual'?'manual':'auto';state.data.settings.fxMarketBase=CURRENCIES[state.data.settings.fxMarketBase]?state.data.settings.fxMarketBase:'IRT';for(const key of ['fxAutoToIRT','fxAutoTimes','fxAutoStale','fxAutoChanges','fxGlobalUsdRates'])if(!state.data.settings[key]||typeof state.data.settings[key]!=='object'||Array.isArray(state.data.settings[key]))state.data.settings[key]={};state.data.settings.reminderDays=REMINDER_CHOICES.includes(Number(state.data.settings.reminderDays))?Number(state.data.settings.reminderDays):7;state.locked=!!state.data.settings.pinLock;if(state.locked)pinLockScreen();await persist();renderShell();document.addEventListener('click',handleClick);document.addEventListener('change',handleChange);document.addEventListener('input',handleInput);document.addEventListener('submit',async e=>{if(e.target.id==='pin-unlock-form'){e.preventDefault();const btn=e.target.querySelector('button[type=submit]');if(btn)btn.disabled=true;try{await unlockPinFromForm(e.target)}catch(error){pinLockScreen(error.message||'خطا در بررسی PIN')}finally{if(btn?.isConnected)btn.disabled=false}return;}if(state.locked){e.preventDefault();return;}const form=e.target.closest('[data-form]');if(!form)return;e.preventDefault();const submit=form.querySelector('button[type=submit]');submit.disabled=true;try{await saveForm(form)}catch(error){toast(error.message||'ثبت انجام نشد.');console.error(error);submit.disabled=false}});document.addEventListener('keydown',e=>{if(state.locked)return;if(e.key==='Escape'){if(state.tourActive)endTour();else if(document.getElementById('guide-welcome-root')?.innerHTML)dismissGuideWelcome();else if(state.modal)closeModal();else if(state.menu){state.menu=false;renderShell()}}if(e.ctrlKey&&e.key==='Enter'&&state.modal){const form=document.querySelector('#modal-root form');form?.requestSubmit()}});if(window.matchMedia){const mq=window.matchMedia('(prefers-reduced-motion: reduce)');mq.addEventListener?.('change',syncVisualEffects);}if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});if(navigator.storage?.persist)navigator.storage.persist().catch(()=>{});if(isFirstVisit&&!state.data.settings.guideIntroSeen&&!state.locked)showGuideWelcome();if(!state.locked)browserReminder().catch(()=>{});if(!state.locked)refreshFxRates({silent:true}).catch(()=>{});setInterval(()=>{if(!document.hidden&&!state.locked&&fxMode()==='auto')refreshFxRates({silent:true}).catch(()=>{});},FX_INTERVAL_MS);setInterval(()=>{if(!document.hidden&&!state.locked)browserReminder().catch(()=>{});},60*1000);document.addEventListener('visibilitychange',()=>{if(document.hidden){state.backgroundAt=Date.now();return;}if(state.data.settings.pinLock&&state.backgroundAt&&Date.now()-state.backgroundAt>2*60*1000){engagePinLock();}else if(!state.locked){browserReminder().catch(()=>{});if(fxMode()==='auto')refreshFxRates({silent:true}).catch(()=>{});}});window.addEventListener('resize',()=>{if(state.tourActive)requestAnimationFrame(updateTourOverlay)});window.addEventListener('scroll',()=>{if(state.tourActive)requestAnimationFrame(updateTourOverlay)},{passive:true});
  }catch(e){console.error(e);document.getElementById('app').innerHTML=`<div class="loading-screen" style="padding:30px"><h1>خطا در دسترسی به فضای ذخیره‌سازی</h1><p style="margin-top:12px;color:var(--muted)">لطفاً برنامه را در یک مرورگر معمولی، خارج از حالت خصوصی، و ترجیحاً از طریق یک وب‌سایت HTTPS باز کن. ${esc(e.message)}</p></div>`}}
 init();
 })();

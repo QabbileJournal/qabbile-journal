@@ -697,3 +697,12 @@ body[data-fx=off] .sidebar,body[data-fx=off] .nav-item,body[data-fx=off] .accoun
   .topbar,.hero,.stat-card,.panel,.account-tile,.v24-item{box-shadow:none!important;backdrop-filter:none!important}
   .mobile-bar{display:none!important}
 }
+
+/* 2.6.1: restrained disclosure for the 26 extra currency quotes */
+.fx-extra-rates{border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-top:12px;background:var(--panel2)}
+.fx-extra-rates summary{cursor:pointer;color:var(--accent);font-size:12px;font-weight:800;line-height:2.1;list-style-position:inside}
+.fx-extra-rates[open]{padding-bottom:16px}
+.fx-extra-rates .fx-auto-grid,.fx-extra-rates .fx-rate-grid{margin-top:12px}
+.fx-auto-source{white-space:normal;text-align:center;max-width:145px;line-height:1.7}
+.fx-auto-card strong{overflow-wrap:anywhere}
+@media(max-width:600px){.fx-extra-rates{padding:8px 11px}.fx-auto-card-top{flex-wrap:wrap}}
