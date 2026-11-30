@@ -1,4 +1,8 @@
-# حساب‌یار قبیله — نسخه ۲.۶.۵ FINANCE OS
+# نسخه ۲.۷ — Qabile Gold Finance
+
+کیف پول طلا با محاسبه گرم، چهار عیار، قیمت روز، معاملات خرید/فروش و گزارش ارزش روز. راهنما: GOLD_WALLET_GUIDE_FA.md
+
+# حساب‌یار قبیله — نسخه ۲.۷ FINANCE OS
 
 - ورودی سایت: `hesabyar/index.html`
 - سبک اصلی: `style.css` به همراه طراحی جدید `finance-os.css`
