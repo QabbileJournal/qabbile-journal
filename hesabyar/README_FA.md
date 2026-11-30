@@ -1,4 +1,4 @@
-# حساب‌یار قبیله — نسخه ۲.۶.۴ FINANCE OS
+# حساب‌یار قبیله — نسخه ۲.۶.۵ FINANCE OS
 
 - ورودی سایت: `hesabyar/index.html`
 - سبک اصلی: `style.css` به همراه طراحی جدید `finance-os.css`

@@ -1,4 +1,4 @@
-/* Qabbile Finance OS 2.6 — new layout, navigation, financial command center. */
+/* Qabile Finance OS 2.6 — new layout, navigation, financial command center. */
 :root{--fo-soft-shadow:0 12px 44px rgba(18,32,54,.045)}
 *,*::before,*::after{box-sizing:border-box}
 body{background:var(--bg);min-width:320px}
