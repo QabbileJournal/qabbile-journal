@@ -1,14 +1,14 @@
 {
-  "name": "حساب‌یار ۲.۷ — مدیریت مالی دوزبانه قبیله",
+  "name": "حساب‌یار ۶.۲ — Qabile Finance OS Signature Release",
   "short_name": "حساب‌یار",
-  "description": "ثبت مستقل تراکنش‌ها، حساب‌ها، بدهی‌ها و گزارش‌های مالی",
+  "description": "سیستم مالی شخصی و کسب‌وکار با مرکز فرمان ماکسیمالیست، جست‌وجوی سراسری، سناریوساز و ۱۲ تم",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f6f7fb",
-  "theme_color": "#172643",
+  "theme_color": "#1b4841",
   "icons": [
     {
       "src": "icon-192.png",

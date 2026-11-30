@@ -1,5 +1,5 @@
-const CACHE = 'hesabyar-v2.7-gold-finance-2026-11-30';
-const ASSETS = ['./', './index.html', './style.css', './finance-os.css', './gold-wallet.css', './app.js', './i18n.js', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png', './manifest.webmanifest', ...['studio','night','sage','obsidian','platinum','royal','rose','emerald','sand','velvet','violet'].flatMap(t => [`./themes/${t}.svg`,`./themes/${t}.webmanifest`,`./themes/${t}-180.png`,`./themes/${t}-192.png`,`./themes/${t}-512.png`])];
+const CACHE = 'hesabyar-v6.2-signature-release-2026-12-01';
+const ASSETS = ['./', './index.html', './qabile-design-system.css', './motion-studio-v43.js', './atelier-noir-v44.js', './wealth-core.js', './finance-safety.js', './app.js', './i18n.js', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png', './manifest.webmanifest', ...['studio','night','sage','obsidian','platinum','royal','rose','emerald','sand','velvet','violet','aurora'].flatMap(t => [`./themes/${t}.svg`,`./themes/${t}.webmanifest`,`./themes/${t}-180.png`,`./themes/${t}-192.png`,`./themes/${t}-512.png`])];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('hesabyar-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', event => {

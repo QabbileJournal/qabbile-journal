@@ -288,6 +288,28 @@
     ['فروردین','Farvardin'],['اردیبهشت','Ordibehesht'],['خرداد','Khordad'],['تیر','Tir'],['مرداد','Mordad'],['شهریور','Shahrivar'],['مهر','Mehr'],['آبان','Aban'],['آذر','Azar'],['دی','Dey'],['بهمن','Bahman'],['اسفند','Esfand'],
     ['ذخیره انجام نشد؛ فضای ذخیره‌سازی یا مجوز مرورگر را بررسی کن.','Save failed. Check browser storage space and permissions.'],['اطلاعات با موفقیت ثبت شد.','Saved successfully.'],['حذف انجام شد.','Deleted successfully.'],['این تراکنش حذف شود؟','Delete this transaction?'],['این حساب حذف شود؟','Delete this account?'],['این طلب/بدهی و تمام سوابق تسویه آن حذف شود؟ موجودی حساب‌ها نیز دوباره محاسبه می‌شود.','Delete this debt and its settlements? Account balances will be recalculated.'],['تسویه حذف شود؟ مانده حساب مرتبط هم تغییر می‌کند.','Delete this settlement? The linked account balance will change.'],['این بودجه حذف شود؟','Delete this budget?'],['این دسته قبلاً وجود دارد.','This category already exists.'],['خطایی رخ داد.','Something went wrong.'],['ثبت انجام نشد.','Could not save.'],['ابتدا یک حساب بساز.','Create an account first.'],['مبلغ انتقال یا دقت اعشار ارز انتخابی معتبر نیست.','The transfer amount or currency decimal precision is invalid.'],['یک حساب معتبر انتخاب کن.','Choose a valid account.'],['اطلاعات بدهی / طلب کامل نیست.','Receivable / payable details are incomplete.'],['بازیابی انجام نشد:','Restore failed:'],['فایل بزرگ‌تر از حد مجاز است.','The file is too large.'],['حجم رسید باید کمتر از ۲ مگابایت باشد.','Receipt must be under 2 MB.'],['برای این دسته و ارز قبلاً بودجه ثبت شده.','A budget for this category and currency already exists.'],['خطا در دسترسی به فضای ذخیره‌سازی','Storage access error'],['آماده‌سازی دفتر مالی...','Preparing your ledger...']
   ];
+  // Atelier 4.0: cross-page navigation and unique editorial labels.
+  pairs.push(...[
+    ['چشم‌انداز ثروت','Wealth overview'],['دید کامل به دارایی‌ها، تعهدات و تغییرات مالی','Complete visibility into assets, obligations and cash flow'],
+    ['تمام بخش‌های حساب‌یار','All Finance OS sections'],['مرکز ثروت','Wealth center'],['نمای کلی','Overview'],['حسابداری','Accounting'],
+    ['دفتر تراکنش‌ها','Transaction ledger'],['ورودی‌ها، خروجی‌ها و انتقال‌ها','Income, expenses and transfers'],
+    ['وضعیت واقعی دفتر مالی شما','Your real financial ledger status'],['دارایی‌ها و برنامه‌ها','Assets and plans'],
+    ['تقویم و یادآورها','Calendar & reminders'],['زمان‌بندی تعهدات و کارهای مالی','Financial schedules and obligations'],
+    ['بررسی ساختار اطلاعات بدون تغییر داده‌ها','Data checks without modifying records'],
+    ['موجودی حساب‌ها با ارز اصلی','Balances in original currencies'],['پرداخت‌ها، وصول‌ها و مانده افراد','Payments, receivables and balances'],
+    ['سوابق و سررسید چک‌ها','Check history and due dates'],['پرداخت‌های دوره‌ای','Recurring payments'],
+    ['عملیات مالی تکرارشونده','Recurring financial transactions'],['اهداف پس‌انداز','Savings goals'],
+    ['از برنامه تا پیشرفت واقعی','From planning to progress'],['گزارش‌ها و تحلیل','Financial reports'],
+    ['تحلیل دخل‌وخرج و بودجه','Cash flow and budget analysis'],['ظاهر، داده‌ها، پشتیبان و امنیت','Appearance, data, backups and security'],
+    ['۳۴ ارز و نرخ‌های تبدیل','34 currencies and exchange rates'],['دارایی واقعی طلا و گردش آن','Physical gold and its ledger'],
+    ['راهنمای حساب‌یار','Help center'],['آشنایی با تمام امکانات','Learn all the features'],
+    ['جست‌وجو در همه بخش‌ها','Search all sections'],['اطلاعات به‌صورت محلی در مرورگر ذخیره می‌شوند.','Your financial data is stored locally in the browser.'],
+    ['جست‌وجو','Search'],['تراکنش‌ها','Transactions'],['طلا','Gold'],['بخش‌ها','More sections'],
+    ['چشم‌انداز ثروت','Wealth overview'],['دفتر شخصی','Personal ledger'],['دفتر کسب‌وکار','Business ledger'],
+    ['راهنمای بخش','Help for this section'],['نسخه آزمایشی — برای نگهداری داده‌ها پشتیبان تهیه کنید','Preview build — back up your data regularly'],
+    ['درآمد ماه','Monthly income'],['هزینه ماه','Monthly expenses'],['موجودی نقدی','Cash balance'],['دارایی طلا','Gold holdings'],
+    ['آخرین رویدادها','Recent activity'],['موجودی در حساب‌های مثبت','Positive account balances']
+  ]);
   const en = new Map(pairs.map(([a,b])=>[norm(a),b]));
   function norm(s){return String(s).replace(/\s+/g,' ').trim();}
   const starts = [
