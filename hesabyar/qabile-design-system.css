@@ -4041,3 +4041,8 @@ body[data-theme] .q62-net-notice{margin:12px 0;font-size:12px;color:var(--muted)
   button[data-action],.q50-range button,.q53-pin-toggle,.q53-row-pin,.v4-content button {min-height:44px;}
   .q53-pin-toggle {min-width:36px;}
 }
+
+/* 6.5 Performance Engine: long ledger list is progressively disclosed, never truncated in exports. */
+.q65-load-more{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:14px;padding:22px 12px;border-top:1px solid var(--line,#d6dbe4)}
+.q65-load-more>span{font-variant-numeric:tabular-nums;color:var(--muted,#667);font-size:.87rem;font-weight:650}
+.q65-load-more>.btn{min-height:44px}

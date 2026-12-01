@@ -1,4 +1,4 @@
-const CACHE = 'hesabyar-v6.4-integrity-guard-2026-12-02';
+const CACHE = 'hesabyar-v6.5-performance-engine-2026-12-01';
 const ASSETS = ['./', './index.html', './qabile-design-system.css', './motion-studio-v43.js', './atelier-noir-v44.js', './wealth-core.js', './finance-safety.js', './app.js', './i18n.js', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png', './manifest.webmanifest', ...['studio','night','sage','obsidian','platinum','royal','rose','emerald','sand','velvet','violet','aurora'].flatMap(t => [`./themes/${t}.svg`,`./themes/${t}.webmanifest`,`./themes/${t}-180.png`,`./themes/${t}-192.png`,`./themes/${t}-512.png`])];
 self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
 self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('hesabyar-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
