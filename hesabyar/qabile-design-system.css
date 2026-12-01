@@ -4120,3 +4120,65 @@ body:is([data-theme="studio"],[data-theme="sage"],[data-theme="platinum"],[data-
 body:is([data-theme="studio"],[data-theme="sage"],[data-theme="platinum"],[data-theme="sand"]) .q55-value-panel .q50-action-main{background:var(--accent)!important;color:#fff!important;border-color:color-mix(in srgb,var(--accent) 80%,#fff)!important}
 body:is([data-theme="studio"],[data-theme="sage"],[data-theme="platinum"],[data-theme="sand"]) .q55-value-panel .q50-action-alt{background:var(--panel)!important;color:var(--text)!important;border-color:color-mix(in srgb,var(--text) 25%,var(--line))!important}
 body:is([data-theme="studio"],[data-theme="sage"],[data-theme="platinum"],[data-theme="sand"]) .q55-value-panel :is(.q50-action-main,.q50-action-alt) svg{color:inherit!important;stroke:currentColor!important}
+
+
+/* ==== QABILE FINANCE OS 6.7 — COMMAND GRID + NATIVE LEDGER FIGURES ==== */
+/* Earlier signature layer forced .q50-cash to span only 2/12 columns;
+   at <860px an auto column reduced it to 12–28px, hiding the whole cash-flow panel. */
+@media (min-width:1101px){
+ body[data-theme] .q50-mosaic > .q50-module.q50-cash{grid-column:span 8!important;min-width:0;width:auto!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-radar{grid-column:span 4!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-spending{grid-column:span 5!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-budgets{grid-column:span 4!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-gold{grid-column:span 3!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-accounts{grid-column:span 6!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-goals{grid-column:span 6!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-activity{grid-column:span 8!important}
+ body[data-theme] .q50-mosaic > .q50-module.q62-asset-mix{grid-column:span 4!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-health{grid-column:span 12!important}
+}
+@media (max-width:1100px){
+ body[data-theme] .q50-mosaic{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}
+ body[data-theme] .q50-mosaic > .q50-module{grid-column:1 / -1!important;grid-row:auto!important;min-width:0!important;width:100%!important;max-width:100%!important}
+ body[data-theme] .q50-mosaic > .q50-module.q50-cash{min-height:320px!important}
+ body[data-theme] .q50-month-chart{min-width:0;max-width:100%}
+}
+/* Monetary values are never a decimal-free proxy for a foreign-currency transaction. */
+body[data-theme] .q50-activity-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px}
+body[data-theme] .q50-activity-row{
+ display:grid!important;grid-template-columns:36px minmax(0,1fr) max-content;
+ align-items:center!important;gap:10px!important;direction:rtl;
+ min-width:0;padding:12px 0!important;
+}
+body[data-theme] .q50-activity-row > span:first-child{width:36px;min-width:36px;min-height:36px;display:grid;place-items:center}
+body[data-theme] .q50-activity-row > div{min-width:0;max-width:100%;overflow:hidden}
+body[data-theme] .q50-activity-row > div b,
+body[data-theme] .q50-activity-row > div small{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+body[data-theme] .q50-activity-row > strong.q67-ledger-amount{
+ display:inline-flex!important;flex-direction:column;justify-content:center;align-items:flex-start;
+ width:max-content;max-width:none!important;min-width:0;margin-inline-start:auto;
+ direction:ltr;unicode-bidi:isolate;white-space:nowrap!important;
+ overflow-wrap:normal!important;word-break:normal!important;text-align:start;
+ font-variant-numeric:tabular-nums;font-feature-settings:'tnum' 1;
+ line-height:1.55;gap:1px;
+}
+body[data-theme] .q67-ledger-number{display:block!important;white-space:nowrap!important;overflow-wrap:normal!important;unicode-bidi:isolate;font-size:clamp(11px,1vw,15px);font-weight:900;letter-spacing:0}
+body[data-theme] .q67-ledger-unit{display:block!important;white-space:nowrap!important;color:var(--muted);font-size:11px;font-weight:650;line-height:1.5}
+body[data-theme] .q67-ledger-missing{font-size:14px;color:var(--muted)}
+@media (max-width:1300px){
+ body[data-theme] .q50-activity-grid{grid-template-columns:minmax(0,1fr)!important}
+}
+@media (max-width:620px){
+ body[data-theme] .q50-imperial,body[data-theme] .q55-imperial{min-width:0}
+ body[data-theme] .q50-mosaic > .q50-module{padding:18px 15px!important;overflow:hidden}
+ body[data-theme] .q50-module .q50-panel-head{flex-wrap:wrap;gap:8px;align-items:flex-start}
+ body[data-theme] .q50-module .q50-panel-head>div{flex:1 1 175px;min-width:0}
+ body[data-theme] .q50-month-chart{overflow:hidden}
+ body[data-theme] .q50-activity-row{grid-template-columns:36px minmax(0,1fr)!important;grid-template-areas:'icon description' '. amount';row-gap:5px!important}
+ body[data-theme] .q50-activity-row > span:first-child{grid-area:icon}
+ body[data-theme] .q50-activity-row > div{grid-area:description}
+ body[data-theme] .q50-activity-row > strong.q67-ledger-amount{grid-area:amount;justify-self:start;margin:0!important;align-items:flex-start;max-width:100%!important}
+ body[data-theme] .q67-ledger-number{font-size:clamp(12px,3.8vw,15px)!important}
+ body[data-theme] .q50-quickbar{min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin}
+ body[data-theme] .q55-spotlight{min-width:0;max-width:100%;overflow:hidden}
+}
