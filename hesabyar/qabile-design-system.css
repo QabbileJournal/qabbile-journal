@@ -4028,3 +4028,16 @@ body[data-theme] .q62-net-notice{margin:12px 0;font-size:12px;color:var(--muted)
  body[data-theme] .q50-cash .q50-chart-key{gap:7px;flex-wrap:wrap}
 }
 @media (prefers-reduced-motion:reduce){body[data-theme] .q62-mix-segment{transition:none!important}body[data-theme] .q60-top-pins .q53-currency-pills{scroll-behavior:auto!important}}
+
+/* Audit Shield 6.3: mobile hit-target accessibility; keep visible control sizes readable. */
+@media (max-width: 860px) {
+  button[data-action],button[data-action-change],.q50-plain-link,.q50-range button,.q50-toolbar button,.q53-pin-toggle,.q53-row-pin,.q53-pin-chip i,.v4-content button {
+    min-height: 36px;
+  }
+  .q50-range button,.q53-pin-toggle,.q53-row-pin {min-width:36px;}
+  .q50-plain-link {padding-block:7px;display:inline-flex;align-items:center;justify-content:center;}
+}
+@media (pointer:coarse) {
+  button[data-action],.q50-range button,.q53-pin-toggle,.q53-row-pin,.v4-content button {min-height:44px;}
+  .q53-pin-toggle {min-width:36px;}
+}

@@ -35,7 +35,7 @@
     liquid:round(liquid),overdraft:round(overdraft),goldValue:round(goldValue),goldGrams,
     receivable:round(receivable),payable:round(payable),assets,liabilities,net,details};
  }
- function auditLedger(book={}){
+ function auditLedger(book={},settings={}){
   const problems=[];const accounts=Array.isArray(book.accounts)?book.accounts:[];
   const tx=Array.isArray(book.transactions)?book.transactions:[];
   const debts=Array.isArray(book.debts)?book.debts:[];
@@ -51,18 +51,34 @@
   }
   for(const t of tx){
    if(!t.id||seen.has('tx:'+t.id))push('error','duplicate-tx','شناسه تراکنش تکراری یا نامعتبر');seen.add('tx:'+t.id);
-   if(!Number.isFinite(Number(t.amount))||Number(t.amount)<=0)push('error','tx-amount','تراکنش با مبلغ نامعتبر');
-   for(const aId of(t.type==='transfer'?[t.fromAccountId,t.toAccountId]:[t.accountId]))if(aId&&!ids.has(aId))push('warning','orphan-tx','تراکنش متصل به حساب حذف‌شده');
+   if(typeof t.amount!=='number'||!Number.isFinite(t.amount)||t.amount<=0)push('error','tx-amount','تراکنش با مبلغ نامعتبر');
+   if(!['income','expense','transfer','capital_in','capital_out'].includes(t.type))push('error','tx-type','نوع تراکنش ناشناخته است؛ در موجودی لحاظ نشده');
+   for(const aId of(t.type==='transfer'?[t.fromAccountId,t.toAccountId]:[t.accountId]))if(!aId||!ids.has(aId))push('error','orphan-tx','تراکنش بدون حساب معتبر');
   }
   for(const d of debts){
    if(!Number.isFinite(Number(d.amount))||Number(d.amount)<0)push('error','debt-amount','طلب یا بدهی با مبلغ نامعتبر');
    const paid=(d.settlements||[]).reduce((s,p)=>s+(Number(p.amount)||0),0);
-   if(paid>Number(d.amount)+.0001)push('warning','overpaid','مجموع تسویه از مبلغ بدهی بیشتر است');
+   if(paid>Number(d.amount)+.0001)push('error','overpaid','مجموع تسویه از مبلغ بدهی بیشتر است');
   }
-  for(const c of checks){if(c.accountId&&!ids.has(c.accountId))push('warning','orphan-check','چک متصل به حساب حذف‌شده');}
+  const seenChecks=new Set();for(const c of checks){
+   if(!c||!c.id||seenChecks.has(c.id))push('error','duplicate-check','شناسه چک تکراری یا نامعتبر');
+   if(c?.id)seenChecks.add(c.id);
+   if(!ids.has(c?.accountId))push('error','orphan-check','چک به حساب مفقود متصل است');
+   if(typeof c?.amount!=='number'||!Number.isFinite(c.amount)||c.amount<=0)push('error','bad-check-amount','مبلغ چک نامعتبر است؛ در موجودی لحاظ نشده');
+   if(c?.status==='cleared'&&!/^\d{4}-\d{2}-\d{2}$/.test(c?.clearedDate||''))push('error','missing-clearance-date','چک پاس‌شده تاریخ وصول ندارد؛ در موجودی لحاظ نشده');
+  }
   for(const lot of gold.lots||[]){
    const remain=Number(lot.remainingGrams);
    if(!Number.isFinite(remain)||remain<-.000001)push('error','gold-negative','وزن باقی‌مانده طلا نامعتبر است');
+  }
+  // The diagnostics must use the SAME rules as backup preflight; otherwise an
+  // unhealthy ledger could display a misleading green status indicator.
+  const safety=(typeof window!=='undefined'?window.QabileSafety:null)||(typeof require==='function'?require('./finance-safety.js'):null);
+  if(safety?.inspectBackup){
+   const empty=()=>({accounts:[],transactions:[],debts:[],budgets:[],checks:[],recurring:[],goals:[],categories:{income:[],expense:[]},goldWallet:{lots:[],trades:[]}});
+   const review=safety.inspectBackup({version:1,settings,workspaces:{personal:book,business:empty()}});
+   for(const message of review.errors)push('error','backup-preflight',message);
+   for(const message of review.warnings)push('warning','backup-preflight',message);
   }
   return {errors:problems.filter(p=>p.level==='error').length,warnings:problems.filter(p=>p.level==='warning').length,problems};
  }
