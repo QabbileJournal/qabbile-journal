@@ -1,0 +1,7 @@
+{
+  "enabled": false,
+  "apiBase": "",
+  "iosShortcutUrl": "",
+  "androidAppUrl": "",
+  "note": "The operator must deploy a trusted HTTPS backend and publish an Apple-generated iCloud shortcut link. No credentials in this file."
+}

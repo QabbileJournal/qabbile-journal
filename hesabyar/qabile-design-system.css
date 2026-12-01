@@ -4182,3 +4182,121 @@ body[data-theme] .q67-ledger-missing{font-size:14px;color:var(--muted)}
  body[data-theme] .q50-quickbar{min-width:0;max-width:100%;overflow-x:auto;scrollbar-width:thin}
  body[data-theme] .q55-spotlight{min-width:0;max-width:100%;overflow:hidden}
 }
+
+/* 6.8 Bank Intelligence — responsive, legible at 320px and across themes */
+.qb-s-layout{display:grid;gap:18px;min-width:0}.qb-s-hero{padding:clamp(18px,3vw,30px);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:18px;background:var(--card-bg,var(--surface,#172332));border:1px solid var(--border,rgba(128,140,170,.26));border-radius:24px;color:var(--text-primary,inherit)}.qb-s-hero h2{font-size:clamp(22px,3vw,30px);line-height:1.55}.qb-s-hero p{max-width:680px}.qb-s-counts{display:flex;gap:10px;flex-wrap:wrap}.qb-s-counts span{padding:10px 15px;border:1px solid currentColor;border-radius:14px;opacity:.85}.qb-s-counts b{font-size:23px;margin-inline-end:7px}.qb-s-panel{display:grid;gap:12px;min-width:0}.qb-s-textarea{width:100%;min-height:110px;box-sizing:border-box;resize:vertical;direction:rtl}.qb-s-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.qb-s-actions .btn{min-height:44px}.qb-s-relay{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.qb-s-relay label{min-width:0;display:grid;gap:6px}.qb-s-relay input{width:100%;min-width:0}.qb-s-list{display:grid;gap:15px;min-width:0}.qb-s-item{border-radius:20px;padding:20px;border:1px solid var(--border,rgba(145,150,160,.3));background:var(--card-bg,var(--surface,rgba(100,110,120,.1)));min-width:0;overflow-wrap:anywhere;display:grid;gap:8px}.qb-s-item-top{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.qb-s-amount{font-size:clamp(23px,3.8vw,32px);max-width:100%;overflow-wrap:anywhere;direction:ltr;text-align:start}.qb-s-meta{font-size:13px;opacity:.78;line-height:1.8}.qb-s-status{font-size:12px;padding:5px 11px;border:1px solid currentColor;border-radius:99px}.qb-s-status.done{color:#168d6b}.qb-s-notice{overflow-wrap:anywhere}.qb-s-settings .split-title{flex-wrap:wrap;gap:15px}@media(max-width:600px){.qb-s-relay{grid-template-columns:minmax(0,1fr)}.qb-s-item{padding:15px}.qb-s-hero{border-radius:16px}.qb-s-counts{width:100%}.qb-s-actions button{flex:1 1 130px;min-width:0}.qb-s-settings .split-title button{width:100%}.qb-s-layout{gap:12px}}
+
+.qb-s-account-select{flex:1 1 230px;display:grid;gap:6px;min-width:0}.qb-s-account-select select{width:100%;min-width:0}.qb-s-item .qb-s-actions{margin-top:5px}
+
+/* Match all twelve actual finance themes, avoid dark fallback on light palettes */
+.qb-s-hero{background:linear-gradient(125deg,var(--panel),var(--panel2));color:var(--text);border-color:var(--line)}
+.qb-s-item{background:var(--panel);color:var(--text);border-color:var(--line)}
+.qb-s-panel{background:var(--panel);color:var(--text)}
+.qb-s-status{color:var(--muted)}
+.qb-s-item .qb-s-account-select{font-size:13px;font-weight:600;color:var(--muted)}
+.qb-s-amount{color:var(--text)}
+
+/* ==== QABILE FINANCE OS 6.9 — Bank one-time pairing & usable help ==== */
+body[data-theme] .q69-connect-card{position:relative;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 32%,var(--line));border-radius:24px}
+body[data-theme] .q69-connect-head{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;min-width:0}
+body[data-theme] .q69-connect-head>div{min-width:0;flex:1}
+body[data-theme] .q69-connect-head h3{margin:4px 0 9px;overflow-wrap:anywhere;font-size:clamp(19px,2.4vw,27px)}
+body[data-theme] .q69-connect-head p{line-height:1.9;max-width:660px}
+body[data-theme] .q69-state{white-space:nowrap;align-self:flex-start;border-radius:999px;border:1px solid var(--line);font-size:12px;padding:8px 11px;background:var(--panel);color:var(--muted);font-weight:750}
+body[data-theme] .q69-state.ok{color:#087b65;background:#defaf0;border-color:#95d8c6}
+body[data-theme] .q69-state.err{color:#ac453e;background:#fff0eb;border-color:#f0b2a8}
+body[data-theme] .q69-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:18px 0 16px}
+body[data-theme] .q69-steps>span{display:flex;align-items:center;gap:8px;min-width:0;border:1px solid var(--line);padding:11px 9px;border-radius:14px;font-size:12px;font-weight:650;line-height:1.65;overflow-wrap:anywhere}
+body[data-theme] .q69-steps b{display:grid;place-items:center;flex:0 0 27px;height:27px;border-radius:50%;background:var(--accent);color:white;font-weight:800;font-size:13px}
+body[data-theme] .q69-pair-label{display:block;font-weight:800;margin-bottom:8px;font-size:14px}
+body[data-theme] .q69-pair-row{display:flex;align-items:stretch;gap:9px;min-width:0}
+body[data-theme] .q69-pair-row input{min-width:0;flex:1 1 200px;direction:ltr;text-align:left;letter-spacing:1px}
+body[data-theme] .q69-pair-row button{flex:0 0 auto;min-height:46px}
+body[data-theme] .q69-note,body[data-theme] .q69-warn{font-size:12px;line-height:1.85;color:var(--muted);margin:12px 0 0;overflow-wrap:anywhere}
+body[data-theme] .q69-warn{padding:10px 12px;border-radius:10px;background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+body[data-theme] .q69-advanced,body[data-theme] .q69-phone-guide{margin-top:14px;border:1px solid var(--line);border-radius:13px;padding:11px 14px;min-width:0}
+body[data-theme] .q69-advanced summary,body[data-theme] .q69-phone-guide summary{cursor:pointer;min-height:25px;font-size:13px;font-weight:750;line-height:1.7}
+body[data-theme] .q69-advanced[open],body[data-theme] .q69-phone-guide[open]{background:color-mix(in srgb,var(--panel) 95%,var(--accent))}
+body[data-theme] .q69-advanced .qb-s-relay{margin-top:14px}
+body[data-theme] .q69-advanced .qb-s-relay label{min-width:0;overflow-wrap:anywhere}
+body[data-theme] .q69-advanced .qb-s-relay input{width:100%;min-width:0}
+body[data-theme] .q69-phone-cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:12px}
+body[data-theme] .q69-phone-cols>div{min-width:0;background:var(--panel);padding:13px;border:1px solid var(--line);border-radius:12px}
+body[data-theme] .q69-phone-cols b{display:block;font-weight:850;margin-bottom:7px}
+body[data-theme] .q69-phone-cols p{font-size:12px;line-height:2;margin:0;color:var(--muted)}
+body[data-theme] .q69-connected{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:13px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));border:1px solid color-mix(in srgb,var(--accent) 22%,var(--line));padding:15px;border-radius:16px}
+body[data-theme] .q69-connected>div:first-child{min-width:180px;flex:1 1 220px}
+body[data-theme] .q69-connected p{margin:7px 0;line-height:1.7}
+body[data-theme] .q69-connected small{font-size:12px;line-height:1.8;display:block}
+body[data-theme] .q69-simulator-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+body[data-theme] .q69-demo-pill{white-space:nowrap;padding:6px 9px;border:1px solid var(--line);color:var(--muted);font-size:10px;border-radius:999px}
+body[data-theme] #q69-manual{margin-top:14px}
+body[data-theme] .q69-guide-current .btn{min-height:42px}
+@media (max-width:600px){
+ body[data-theme] .q69-connect-head{flex-direction:column}
+ body[data-theme] .q69-steps{grid-template-columns:1fr;gap:6px}
+ body[data-theme] .q69-pair-row{flex-direction:column}
+ body[data-theme] .q69-pair-row button{width:100%}
+ body[data-theme] .q69-phone-cols{grid-template-columns:minmax(0,1fr)}
+ body[data-theme] .q69-connected .qb-s-actions{width:100%}
+ body[data-theme] .q69-connected .qb-s-actions button{flex:1 1 140px}
+ body[data-theme] .q69-connect-card{padding:15px!important}
+}
+
+/* Qabile Finance OS 7.0 — Quick Connect, responsive guided setup */
+body[data-theme] .q70-start-box{display:flex;align-items:center;gap:16px;flex-wrap:wrap;border:1px solid color-mix(in srgb,var(--accent) 23%,var(--line));border-radius:18px;background:linear-gradient(125deg,color-mix(in srgb,var(--accent) 8%,var(--panel)),var(--panel));padding:clamp(15px,3vw,24px);margin-top:16px}
+body[data-theme] .q70-start-copy{display:grid;gap:8px;min-width:0;flex:1 1 270px}
+body[data-theme] .q70-kicker{font-size:10px;font-weight:800;letter-spacing:1.6px;color:var(--accent)}
+body[data-theme] .q70-start-copy strong{font-size:clamp(17px,2.4vw,25px);line-height:1.55;overflow-wrap:anywhere;color:var(--text)}
+body[data-theme] .q70-start-copy p{font-size:13px;line-height:1.9;color:var(--muted);max-width:510px;margin:0}
+body[data-theme] .q70-launch{min-width:min(100%,185px);min-height:54px;font-weight:850;font-size:15px;justify-content:center;flex:0 0 auto}
+body[data-theme] .q70-disclaimer{flex:1 0 100%;font-size:11px;line-height:1.9;color:var(--muted);overflow-wrap:anywhere}
+body[data-theme] .q70-advanced{margin-top:13px}
+body[data-theme] .q70-compact-status{margin-top:12px}
+body[data-theme] .q70-settings-connect{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;min-width:0}
+body[data-theme] .q70-settings-connect>div:first-child{flex:1 1 290px;min-width:0}
+body[data-theme] .q70-settings-connect h3{margin:5px 0 6px;font-size:clamp(17px,2vw,24px);color:var(--text)}
+body[data-theme] .q70-settings-connect p{font-size:13px;line-height:1.85}
+body[data-theme] .q70-settings-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+body[data-theme] .q70-settings-actions .btn{min-height:45px}
+body[data-theme] .q70-wizard{display:grid;gap:13px;min-width:0;overflow-wrap:anywhere}
+body[data-theme] .q70-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;min-width:0}
+body[data-theme] .q70-progress span{padding:9px 5px;text-align:center;border-radius:10px;border:1px solid var(--line);font-size:11px;color:var(--muted);font-weight:750;line-height:1.6}
+body[data-theme] .q70-progress .active{border-color:color-mix(in srgb,var(--accent) 62%,var(--line));background:color-mix(in srgb,var(--accent) 10%,var(--panel));color:var(--text)}
+body[data-theme] .q70-wizard-note{color:var(--muted);font-size:13px;line-height:2;margin:3px 0 0;overflow-wrap:anywhere}
+body[data-theme] .q70-device-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body[data-theme] .q70-device{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;text-align:center;min-height:130px;padding:14px 8px;border:1px solid var(--line);border-radius:15px;background:var(--panel);color:var(--text);cursor:pointer;min-width:0}
+body[data-theme] .q70-device.selected{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 10%,var(--panel))}
+body[data-theme] .q70-device strong{font-size:16px}
+body[data-theme] .q70-device small{font-size:11px;line-height:1.7;color:var(--muted)}
+body[data-theme] .q70-wide{width:100%;min-height:49px;display:flex;align-items:center;justify-content:center;gap:9px;text-align:center;white-space:normal}
+body[data-theme] .q70-step-line{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:13px}
+body[data-theme] .q70-step-line>span{display:grid;place-items:center;background:var(--accent);color:white;width:32px;height:32px;border-radius:10px;flex:0 0 32px}
+body[data-theme] .q70-step-line>div{display:grid;gap:5px;min-width:0}
+body[data-theme] .q70-step-line strong{color:var(--text)}
+body[data-theme] .q70-step-line small{line-height:1.7;color:var(--muted)}
+body[data-theme] .q70-fallback{border:1px solid var(--line);padding:11px 13px;border-radius:12px;min-width:0}
+body[data-theme] .q70-fallback summary{font-size:13px;font-weight:750;cursor:pointer}
+body[data-theme] .q70-fallback label{display:grid;gap:6px;margin-top:12px;font-size:12px;color:var(--muted)}
+body[data-theme] .q70-fallback input{width:100%;min-width:0;direction:ltr;text-align:left}
+body[data-theme] .q70-fallback .btn{margin-top:12px}
+body[data-theme] .q70-note-box,body[data-theme] .q70-wizard-status{background:color-mix(in srgb,var(--accent) 7%,var(--panel));border:1px solid var(--line);padding:11px 13px;border-radius:12px;color:var(--text);font-size:12px;line-height:1.95}
+body[data-theme] .q70-wizard-status{border-color:color-mix(in srgb,var(--accent) 55%,var(--line));font-weight:650}
+body[data-theme] .q70-privacy{font-size:11px;color:var(--muted);line-height:1.9;margin:6px 0 0}
+body[data-theme] .q70-finish-icon{display:grid;place-items:center;color:var(--accent);margin:auto;width:54px;height:54px;border:1px solid var(--line);border-radius:20px}
+@media (max-width:560px){
+ body[data-theme] .q70-start-box{padding:14px}
+ body[data-theme] .q70-launch{width:100%;flex:1 1 100%}
+ body[data-theme] .q70-settings-actions{width:100%}
+ body[data-theme] .q70-settings-actions .btn{flex:1 1 130px}
+ body[data-theme] .q70-device-options{gap:7px}
+ body[data-theme] .q70-device{min-height:115px}
+ body[data-theme] .q70-progress span{padding:7px 2px;font-size:10px}
+ body[data-theme] .q70-wizard{gap:11px}
+}
+
+/* 7.1 managed connection: readable states and no clipped actions on narrow phones */
+.q71-wizard .q70-wizard-status{min-height:0;white-space:normal;overflow-wrap:anywhere;line-height:1.75} 
+.q71-wizard .q70-wide{min-height:46px;white-space:normal;text-align:center;padding:11px 15px}
+.q71-wizard .q70-fallback{margin-block:14px}
+@media (max-width:440px){.q71-wizard{width:100%;min-width:0}.q71-wizard .q70-device-options{grid-template-columns:repeat(2,minmax(0,1fr))}.q71-wizard .q70-device{min-width:0}}
