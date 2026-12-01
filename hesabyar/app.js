@@ -1,5 +1,7 @@
 /* Qabile Finance OS 3.1 Phase 1 — Product experience rebuild; 3.0 accounting engine preserved */
 (()=>{'use strict';
+const APP_VERSION='6.6';
+let appUpdateState={status:'idle',latest:null,checkedAt:null,message:''};
 const DB_NAME='hesabyar_local_v1', STORE='data', KEY='ledger';
 const WORLD_FIAT=["USD","EUR","GBP","CHF","JPY","CNY","CAD","AUD","NZD","SEK","NOK","DKK","SGD","HKD","KRW","INR","TRY","SAR","AED","QAR","KWD","ZAR","BRL","MXN","RUB","PLN","THB","IDR","AFN","PKR","IQD"];
 const CURRENCIES={IRT:'تومان',IRR:'ریال',USDT:'تتر',USD:'دلار آمریکا',EUR:'یورو',GBP:'پوند انگلیس',CHF:'فرانک سوئیس',JPY:'ین ژاپن',CNY:'یوان چین',CAD:'دلار کانادا',AUD:'دلار استرالیا',NZD:'دلار نیوزیلند',SEK:'کرون سوئد',NOK:'کرون نروژ',DKK:'کرون دانمارک',SGD:'دلار سنگاپور',HKD:'دلار هنگ‌کنگ',KRW:'وون کره جنوبی',INR:'روپیه هند',TRY:'لیر ترکیه',SAR:'ریال عربستان',AED:'درهم امارات',QAR:'ریال قطر',KWD:'دینار کویت',ZAR:'راند آفریقای جنوبی',BRL:'رئال برزیل',MXN:'پزوی مکزیک',RUB:'روبل روسیه',PLN:'زلوتی لهستان',THB:'بات تایلند',IDR:'روپیه اندونزی',AFN:'افغانی افغانستان',PKR:'روپیه پاکستان',IQD:'دینار عراق'};
@@ -7,6 +9,7 @@ const ACCOUNT_TYPES={bank:'حساب بانکی',cash:'وجه نقد',wallet:'ک�
 const TX_TYPES={income:'درآمد',expense:'هزینه',transfer:'انتقال بین حساب‌ها',capital_in:'ورودی غیر درآمدی',capital_out:'خروجی غیر هزینه‌ای'};
 const CHECK_STATUSES={pending:'در انتظار',cleared:'وصول / پاس‌شده',bounced:'برگشتی',cancelled:'باطل‌شده'};
 const ICONS={
+ refresh:'<path d="M20 11a8 8 0 0 0-14-5L4 8M4 3v5h5M4 13a8 8 0 0 0 14 5l2-2m0 5v-5h-5"/>',
  book:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/><path d="M8 7h8M8 11h6"/>',
  dashboard:'<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/>',
  transactions:'<path d="M7 7h14m0 0-4-4m4 4-4 4M17 17H3m0 0 4-4m-4 4 4 4"/>',
@@ -54,7 +57,7 @@ const PERSIAN_MONTHS=['فروردین','اردیبهشت','خرداد','تیر',
 const locale=()=>state.data?.settings?.language==='en'?'en':'fa';
 const localizedCurrency=c=>locale()==='en'?(CURRENCY_EN[c]||window.HY_I18N?.translate(CURRENCIES[c]||c)||c):(CURRENCIES[c]||c);
 const CURRENCY_EN={IRT:'Toman',IRR:'Iranian Rial',USDT:'Tether',USD:'US Dollar',EUR:'Euro',GBP:'British Pound',CHF:'Swiss Franc',JPY:'Japanese Yen',CNY:'Chinese Yuan',CAD:'Canadian Dollar',AUD:'Australian Dollar',NZD:'New Zealand Dollar',SEK:'Swedish Krona',NOK:'Norwegian Krone',DKK:'Danish Krone',SGD:'Singapore Dollar',HKD:'Hong Kong Dollar',KRW:'South Korean Won',INR:'Indian Rupee',TRY:'Turkish Lira',SAR:'Saudi Riyal',AED:'UAE Dirham',QAR:'Qatari Riyal',KWD:'Kuwaiti Dinar',ZAR:'South African Rand',BRL:'Brazilian Real',MXN:'Mexican Peso',RUB:'Russian Ruble',PLN:'Polish Zloty',THB:'Thai Baht',IDR:'Indonesian Rupiah',AFN:'Afghan Afghani',PKR:'Pakistani Rupee',IQD:'Iraqi Dinar'};
-const localize=root=>{document.documentElement.lang=locale();document.documentElement.dir=locale()==='en'?'ltr':'rtl';document.title=locale()==='en'?'Hesabyar 6.5 | Qabile Finance OS':'حساب‌یار ۶.۵ | حسابداری قبیله';window.HY_I18N?.apply(root,locale());};
+const localize=root=>{document.documentElement.lang=locale();document.documentElement.dir=locale()==='en'?'ltr':'rtl';document.title=locale()==='en'?'Hesabyar 6.6 | Qabile Finance OS':'حساب‌یار ۶.۶ | حسابداری قبیله';window.HY_I18N?.apply(root,locale());};
 const jalaliParts=(date)=>{const d=new Date(date+'T12:00:00');const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d);const find=t=>Number(parts.find(x=>x.type===t)?.value);return {year:find('year'),month:find('month'),day:find('day')}};
 const jalaliKey=date=>{const j=jalaliParts(date);return `${j.year}-${String(j.month).padStart(2,'0')}`};
 const monthNow=()=>calendarMonthKey(today());
@@ -1180,7 +1183,7 @@ function renderShellCore(){
  ${storageConflict?`<div role="alert" class="section-note" style="position:sticky;top:0;z-index:9999;background:#502b27;color:white;padding:13px 20px;font-weight:700">دفتر در یک تب دیگر تغییر کرده است. ذخیره در این تب متوقف شد تا داده‌ها از بین نروند. بدون ثبت تغییر جدید، این صفحه را تازه‌سازی کن.</div>`:''}
  <div class="mobile-scrim fo-scrim v4-scrim ${state.menu?'show':''}" data-action="close-menu"></div>
  <aside class="sidebar fo-drawer v4-drawer ${state.menu?'open':''}" aria-label="تمام بخش‌های حساب‌یار">
-  <div class="v4-drawer-title"><span class="v4-drawer-monogram">Q</span><div><b>حساب‌یار</b><small>QABILE FINANCE / 6.5 PERFORMANCE ENGINE</small></div><button type="button" data-action="close-menu" class="mobile-menu-close fo-drawer-close" aria-label="بستن منو">×</button></div>
+  <div class="v4-drawer-title"><span class="v4-drawer-monogram">Q</span><div><b>حساب‌یار</b><small>QABILE FINANCE / 6.6 MOBILE STUDIO</small></div><button type="button" data-action="close-menu" class="mobile-menu-close fo-drawer-close" aria-label="بستن منو">×</button></div>
   <div class="v4-drawer-workspace"><span>دفتر فعال</span>${workspacePicker()}</div>
   <button type="button" class="q31-side-search" data-action="open-command">${icon('search',17)}<span>جست‌وجو در همه بخش‌ها</span><kbd>Ctrl K</kbd></button>
   <div class="nav-section"><span class="side-label">نمای کلی</span><nav class="nav">${navButton('intelligence','اتاق فرمان','chart')}${navButton('explore','کاوشگر اطلاعات','search')}${navButton('planner','آزمایشگاه سناریو','chart')}${navButton('wealth','مرکز ثروت','chart')}${navButton('dashboard','داشبورد مالی','dashboard')}${navButton('reports','گزارش‌ها و بودجه','reports')}</nav></div>
@@ -1199,10 +1202,10 @@ function renderShellCore(){
   </header>
   <main class="main fo-main v4-main safe-area">
    <div class="v4-workspace-line"><div class="v4-path"><span class="v4-path-dot"></span><span>${isPersonal?'دفتر شخصی':'دفتر کسب‌وکار'}</span><span class="v4-path-separator">/</span><b>${titles[state.page]}</b></div><div class="v4-workspace-wrap"><span class="v4-date">${fmtDate(today())}</span>${workspacePicker()}</div></div>
-   <section class="v4-page-intro fo-page-heading" data-q44-page="${state.page}"><div class="q44-index" aria-hidden="true">${String(Object.keys(titles).indexOf(state.page)+1).padStart(2,'0')}</div><div class="v4-page-title"><span class="v4-eyebrow">QABILE FINANCE / SIGNATURE · VOL. 06.5</span><h1>${titles[state.page]}</h1><p>${subtitles[state.page]}</p></div><div class="v4-intro-actions">${state.page!=='help'?`<button class="v4-button v4-button-outline" data-action="help-context">${icon('info',17)} راهنمای بخش</button>`:''}<button class="v4-button v4-button-primary" data-action="new-tx">${icon('plus',18)} تراکنش جدید</button></div></section>
+   <section class="v4-page-intro fo-page-heading" data-q44-page="${state.page}"><div class="q44-index" aria-hidden="true">${String(Object.keys(titles).indexOf(state.page)+1).padStart(2,'0')}</div><div class="v4-page-title"><span class="v4-eyebrow">QABILE FINANCE / SIGNATURE · VOL. 06.6</span><h1>${titles[state.page]}</h1><p>${subtitles[state.page]}</p></div><div class="v4-intro-actions">${state.page!=='help'?`<button class="v4-button v4-button-outline" data-action="help-context">${icon('info',17)} راهنمای بخش</button>`:''}<button class="v4-button v4-button-primary" data-action="new-tx">${icon('plus',18)} تراکنش جدید</button></div></section>
    <nav class="sig-workspace-rail" aria-label="${gt('دسترسی مرتبط','Related sections')}"><div class="sig-rail-identity"><span class="sig-rail-seal" aria-hidden="true">Q</span><span class="sig-rail-desc"><b>${gt('دسترسی هوشمند','Quick navigation')}</b><small>${gt('بخش‌های مرتبط با صفحه فعلی','Related financial workspaces')}</small></span></div><div class="sig-rail-links">${sigNearby}</div></nav>
    <div class="page-entry fo-page-entry v4-content" data-current-page="${state.page}">${renderPage()}</div>
-   <footer class="v4-footer"><span>QABILE FINANCE OS 6.5 · PERFORMANCE ENGINE</span><span>نسخه آزمایشی — برای نگهداری داده‌ها پشتیبان تهیه کنید</span></footer>
+   <footer class="v4-footer"><span>QABILE FINANCE OS 6.6 · MOBILE STUDIO</span><span>نسخه آزمایشی — برای نگهداری داده‌ها پشتیبان تهیه کنید</span></footer>
   </main>
  </div>
  <nav class="mobile-bar fo-bottom-dock v4-mobile-dock" aria-label="دسترسی سریع موبایل"><button class="${state.page==='intelligence'?'selected':''}" data-action="nav" data-page="intelligence">${icon('chart',21)}<span>فرمان</span></button><button class="${state.page==='transactions'?'selected':''}" data-action="nav" data-page="transactions">${icon('transactions',21)}<span>گردش‌ها</span></button><button class="v4-mobile-add" data-action="new-tx" aria-label="ثبت تراکنش">${icon('plus',24)}</button><button class="${state.page==='gold'?'selected':''}" data-action="nav" data-page="gold">${icon('gold',21)}<span>طلا</span></button><button class="${state.menu?'selected':''}" data-action="toggle-menu">${icon('menu',21)}<span>بخش‌ها</span></button></nav>`;
@@ -1434,7 +1437,7 @@ function renderImperialCommand(){
  const spotlight=(eyebrow,title,value,detail,action,extra='')=>`<section class="q55-spotlight"><span class="q60-spotlight-pattern" aria-hidden="true"></span><span class="q55-spotlight-kicker">${eyebrow}</span><b class="q50-sensitive">${value}</b><strong>${title}</strong><small>${detail}</small>${extra}${action||''}</section>`;
  const controlDetail=gt(`همراه با ${q50Pad(accountTotal)} حساب و ${q50Pad(rows)} ثبت`,'With current books and entries');
  return `<div class="q50-imperial q55-imperial" aria-label="${gt('فرماندهی مالی','Financial command room')}">
-  <div class="q50-topline"><div><span class="q50-dot"></span> QABILE FINANCE / PERFORMANCE ENGINE <em>VOL 06.5</em></div><div class="q50-topline-right"><span>${state.workspace==='personal'?gt('دفتر شخصی','Personal ledger'):gt('دفتر کسب‌وکار','Business ledger')}</span><span>${esc(fmtDate(today()))}</span><span>${gt('داده‌های محلی','Local data')}</span></div></div>
+  <div class="q50-topline"><div><span class="q50-dot"></span> QABILE FINANCE / MOBILE STUDIO <em>VOL 06.6</em></div><div class="q50-topline-right"><span>${state.workspace==='personal'?gt('دفتر شخصی','Personal ledger'):gt('دفتر کسب‌وکار','Business ledger')}</span><span>${esc(fmtDate(today()))}</span><span>${gt('داده‌های محلی','Local data')}</span></div></div>
   <div class="q55-command-top">
    <section class="q50-value-panel q55-value-panel"><span class="q50-vp-eyebrow">01 / NET WEALTH · ESTIMATED</span><div class="q50-vp-title">${gt('ارزش خالص ثبت‌شده','Recorded net worth')}</div><strong class="q50-sensitive q50-vp-value">${q50PlainMoney(p.net,cur,netOk)}</strong><span class="q50-vp-unit">${unit}</span><div class="q50-vp-rule"></div><div class="q50-vp-mini"><span>${gt('دارایی‌ها','Assets')}<b class="q50-sensitive">${q50PlainMoney(p.assets,cur,netOk)}</b></span><span>${gt('تعهدات','Liabilities')}<b class="q50-sensitive">${q50PlainMoney(p.liabilities,cur,netOk)}</b></span></div><details class="q61-wealth-expand" ${typeof window!=='undefined'&&window.matchMedia('(min-width: 651px)').matches?'open':''}><summary>${icon('chart',16)} ${gt('روند شش‌ماهه و توضیحات ارزش‌گذاری','Six-month trend and valuation notes')}</summary><div class="q61-wealth-expand-content">${q54FlowSignature(cur)}<p>${!accounts.length?gt('برای شروع، اولین حساب را بساز.','Create an account to begin.'):!netOk?gt('نرخ‌های مفقود اجازه نمایش مجموع دقیق را نمی‌دهند.','Missing exchange rates prevent accurate totals.'):gt('جمع‌بندی کل ثروت بر اساس داده‌های واقعی دفتر؛ با تبدیل نمایشی و بدون دست‌کاری مبدا حساب‌ها.','A true ledger-based snapshot with display-only conversion and untouched account source currencies.')}</p></div></details><div class="q55-value-actions"><button class="q50-action-main" data-action="new-tx">${icon('plus',17)} ${gt('ثبت عملیات مالی','New transaction')}</button><button class="q50-action-alt" data-action="nav" data-page="wealth">${icon('chart',17)} ${gt('جزئیات دارایی‌ها','Wealth breakdown')}</button></div></section>
    
@@ -1465,7 +1468,7 @@ function renderImperialCommand(){
    <section class="q50-module q62-asset-mix">${q50PanelHead('14','ACCOUNT COMPOSITION','ترکیب مانده حساب‌ها',gt('نقشه وزنی موجودی مثبت حساب‌های دفتر فعال','Positive account balances in the active ledger'),act('accounts','جزئیات حساب‌ها','View accounts'))}${q62AccountComposition(cur)}</section>
    <section class="q50-module q50-health">${q50PanelHead('15','SYSTEM ASSURANCE','سلامت اطلاعات','',act('audit','حسابرسی داده','Data audit'))}<div class="q50-health-mark ${audit.errors?'bad':audit.warnings?'warn':'ok'}">${icon('shield',24)}<div><strong>${audit.errors?gt('اشکال ساختاری','Data issue'):audit.warnings?gt('هشدار قابل بررسی','Review warnings'):gt('خطای بحرانی شناسایی نشد','No critical issues detected')}</strong><small>${gt('بررسی ساختار داخلی، نه تضمین حسابرسی تخصصی','Structural checks, not a financial audit')}</small></div></div><div class="q50-health-stats"><div><strong>${q50Pad(audit.errors)}</strong><span>${gt('خطا','Errors')}</span></div><div><strong>${q50Pad(audit.warnings)}</strong><span>${gt('هشدار','Warnings')}</span></div><div><strong>${backup?gt('ثبت‌شده','Logged'):gt('نامشخص','Unknown')}</strong><span>${gt('پشتیبان','Backup')}</span></div></div><div class="q50-health-disclosure">${gt('داده‌های فعلی در IndexedDB مرورگر نگهداری می‌شوند و در حالت عادی رمزگذاری محلی ندارند. برای حفاظت از اطلاعات حساس از پشتیبان رمزدار استفاده کن.','Current data lives in browser IndexedDB without at-rest encryption. Use encrypted backups for sensitive data.')}</div></section>
   </div>
-  <footer class="q50-signoff"><span><i></i> QABILE / PERFORMANCE ENGINE 6.5</span><p>${gt('گزارش مدیریتی بر پایه داده‌های ثبت‌شده؛ نه مشاوره سرمایه‌گذاری یا حسابرسی حرفه‌ای.','Management views based on recorded entries, not investment advice or professional audit.')}</p><button data-action="nav" data-page="settings">${icon('settings',15)} ${gt('امنیت و تنظیمات','Security & settings')}</button></footer>  </div>
+  <footer class="q50-signoff"><span><i></i> QABILE / MOBILE STUDIO 6.6</span><p>${gt('گزارش مدیریتی بر پایه داده‌های ثبت‌شده؛ نه مشاوره سرمایه‌گذاری یا حسابرسی حرفه‌ای.','Management views based on recorded entries, not investment advice or professional audit.')}</p><button data-action="nav" data-page="settings">${icon('settings',15)} ${gt('امنیت و تنظیمات','Security & settings')}</button></footer>  </div>
  </div>`;
 }
 function q50ExplorerItems(){const b=ws(),out=[];
@@ -1750,7 +1753,59 @@ async function unlockPinFromForm(form){if(Date.now()<state.pinBlockedUntil){pinL
  if(fxMode()==='auto')refreshFxRates({silent:true}).catch(()=>{});refreshGoldRates({silent:true}).catch(()=>{});
 }
 
+/* Qabile 6.6 Update Center: network-only version probe; no ledger writes. */
+function q66CompareVersion(a,b){
+ const pa=String(a||'').split('.').map(Number),pb=String(b||'').split('.').map(Number);
+ if(!/^\d+\.\d+(?:\.\d+)?$/.test(String(a))||!/^\d+\.\d+(?:\.\d+)?$/.test(String(b)))return 0;
+ for(let i=0;i<3;i++){const delta=(pa[i]||0)-(pb[i]||0);if(delta)return Math.sign(delta)}
+ return 0;
+}
+function q66SetUpdateStatus(message,{busy=false,available=false,error=false}={}){
+ appUpdateState.message=message;appUpdateState.status=busy?'checking':error?'error':available?'available':'checked';
+ const label=document.getElementById('q66-update-status');if(label){label.textContent=message;label.dataset.status=appUpdateState.status}
+ const latest=document.getElementById('q66-update-latest');if(latest)latest.textContent=appUpdateState.latest||'—';
+ const apply=document.getElementById('q66-update-apply');if(apply)apply.hidden=!available||busy;
+ const check=document.querySelector('[data-action="check-app-update"]');if(check)check.disabled=busy;
+}
+async function q66CheckUpdate(){
+ if(appUpdateState.status==='checking')return;
+ q66SetUpdateStatus(gt('در حال بررسی نسخه منتشرشده…','Checking the published version…'),{busy:true});
+ try{
+  const url=new URL('version.json',location.href);url.searchParams.set('check',String(Date.now()));
+  const response=await fetch(url.href,{cache:'no-store',headers:{Accept:'application/json'}});
+  if(!response.ok)throw Error('HTTP '+response.status);
+  const data=await response.json();const latest=String(data?.version||'');
+  if(!/^\d+\.\d+(?:\.\d+)?$/.test(latest))throw Error('Invalid release manifest');
+  appUpdateState.latest=latest;appUpdateState.checkedAt=Date.now();
+  if(q66CompareVersion(latest,APP_VERSION)>0){q66SetUpdateStatus(gt('نسخه '+latest+' آماده دریافت است. قبل از نصب، پشتیبان رمزدار بگیر.','Version '+latest+' is available. Back up your ledger before installing.'),{available:true});}
+  else q66SetUpdateStatus(gt('برنامه به‌روز است؛ نسخه '+APP_VERSION+' نصب است.','Up to date — version '+APP_VERSION+' is installed.'));
+ }catch(err){appUpdateState.latest=null;q66SetUpdateStatus(gt('بررسی نسخه انجام نشد. اتصال اینترنت را بررسی کن و دوباره تلاش کن.','Could not check for updates. Check your connection and retry.'),{error:true});}
+}
+async function q66ApplyUpdate(){
+ if(appUpdateState.status==='checking')return;
+ if(!appUpdateState.latest||q66CompareVersion(appUpdateState.latest,APP_VERSION)<=0){await q66CheckUpdate();return;}
+ if(!navigator.onLine){q66SetUpdateStatus(gt('برای نصب به اینترنت نیاز است.','Internet is required for installation.'),{error:true});return;}
+ q66SetUpdateStatus(gt('در حال دریافت فایل‌های برنامه…','Downloading app files…'),{busy:true});
+ try{
+  if('serviceWorker'in navigator){
+    const reg=(await navigator.serviceWorker.getRegistration('./'))||await navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'});
+    // The activation event below is the preferred reload signal on installed PWAs.
+    let changed=false;
+    const changedPromise=new Promise(resolve=>{
+      const onChange=()=>{changed=true;resolve(true)};
+      navigator.serviceWorker.addEventListener('controllerchange',onChange,{once:true});
+      setTimeout(()=>resolve(false),5000);
+    });
+    await reg.update();
+    if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+    await changedPromise;
+  }
+  // Network-first service worker revalidates the HTML and JS on reload.
+  location.reload();
+ }catch(err){q66SetUpdateStatus(gt('آپدیت کامل نشد. نسخه فعلی و اطلاعاتت حفظ شد؛ دوباره تلاش کن.','Update was not completed. Your current app and data remain unchanged; please retry.'),{error:true});}
+}
 function renderSettings(){const cats=ws().categories;const backupAge=state.data.settings.lastBackup?Math.floor((Date.now()-Date.parse(state.data.settings.lastBackup))/864e5):999;return `${backupAge>7?`<div class="section-note v24-attention">${icon('shield',18)} بیش از یک هفته از آخرین پشتیبان گذشته است؛ بهتر است نسخه رمزدار تازه بگیری.</div>`:''}<div class="section-heading"><div><p class="eyebrow">کنترل و شخصی‌سازی</p><h3>تنظیمات برنامه</h3><p>نمایش، خروجی و دسته‌بندی‌های مالی خود را مدیریت کن.</p></div></div>
+ <section class="panel spaced q66-update-panel" aria-labelledby="q66-update-title"><div class="split-title"><div><p class="eyebrow">QABILE / RELEASE CONTROL</p><h3 id="q66-update-title">${gt('به‌روزرسانی برنامه','App updates')}</h3><p class="panel-sub">${gt('نسخه تازه را بررسی کن و بدون تغییر دفترهای مالی، فایل‌های برنامه را نوسازی کن.','Check for a newer release and refresh the app files without changing your ledger.')}</p></div><span class="q66-update-glyph" aria-hidden="true">${icon('refresh',23)}</span></div><div class="q66-update-versions"><div><small>${gt('نسخه نصب‌شده','Installed version')}</small><strong dir="ltr">${APP_VERSION}</strong></div><div><small>${gt('آخرین نسخه منتشرشده','Latest published version')}</small><strong id="q66-update-latest" dir="ltr">${appUpdateState.latest?esc(appUpdateState.latest):'—'}</strong></div></div><div id="q66-update-status" class="q66-update-status" role="status" aria-live="polite">${esc(appUpdateState.message||gt('برای بررسی نسخه تازه به اینترنت متصل باش و «بررسی آپدیت» را بزن.','Connect to the internet and choose Check for updates.'))}</div><div class="settings-actions q66-update-actions"><button class="btn primary" type="button" data-action="check-app-update">${icon('refresh',17)} ${gt('بررسی به‌روزرسانی','Check for updates')}</button><button class="btn secondary" id="q66-update-apply" type="button" data-action="apply-app-update" ${appUpdateState.latest&&q66CompareVersion(appUpdateState.latest,APP_VERSION)>0?'':'hidden'}>${icon('download',17)} ${gt('دریافت و نصب نسخه جدید','Install available update')}</button></div><p class="setting-caption">${gt('اطلاعات مالی در مرورگر همین دستگاه نگهداری می‌شود؛ پیش از هر آپدیت از تنظیمات، پشتیبان رمزدار بگیر. اگر آفلاین باشی، بررسی نسخه ممکن نیست.','Your financial data is stored in this browser. Create an encrypted backup first; checking for updates requires internet access.')}</p></section>
  <section class="panel spaced security-panel"><div class="split-title"><div><p class="eyebrow">حریم خصوصی</p><h3>قفل PIN برنامه</h3><p class="panel-sub">قفل اختیاری برای جلوگیری از دسترسی معمول به محیط حساب‌یار</p></div>${icon('lock',23)}</div><div class="settings-actions">${state.data.settings.pinLock?`<button class="btn primary" data-action="pin-lock">${icon('lock',16)} قفل‌کردن الان</button><button class="btn secondary" data-action="pin-setup">تغییر PIN</button><button class="btn secondary" data-action="pin-disable">غیرفعال‌کردن قفل</button>`:`<button class="btn primary" data-action="pin-setup">${icon('lock',16)} فعال‌سازی قفل PIN</button>`}</div><p class="setting-caption">PIN شامل ۶ تا ۱۲ رقم است. این قابلیت رمزگذاری داده‌های موجود در IndexedDB نیست؛ برای حفاظت از فایل پشتیبان از گزینه پشتیبان رمزدار استفاده کن.</p></section>
  <section class="panel spaced security-panel"><div class="split-title"><div><p class="eyebrow">اطلاع‌رسانی</p><h3>مرکز یادآورها</h3><p class="panel-sub">هشدار چک‌ها، اقساط و یادآورهای دلخواه داخل برنامه</p></div>${icon('bell',23)}</div><div class="setting-row"><div><b>از چند روز قبل یادآوری شود؟</b><p>موارد سررسیدگذشته همیشه نمایش داده می‌شوند.</p></div><select class="select" data-action-change="reminder-days">${REMINDER_CHOICES.map(d=>`<option value="${d}" ${Number(state.data.settings.reminderDays||7)===d?'selected':''}>${d} روز</option>`).join('')}</select></div><div class="settings-actions"><button class="btn secondary" data-action="nav" data-page="reminders">${icon('bell',16)} مشاهده یادآورها</button>${state.data.settings.browserReminders?`<button class="btn secondary" data-action="reminder-browser-disable">غیرفعال‌کردن اعلان مرورگر</button>`:`<button class="btn secondary" data-action="reminder-browser-enable">درخواست مجوز اعلان مرورگر</button>`}</div><p class="setting-caption">اعلان مرورگر تنها زمانی ممکن است که برنامه باز باشد؛ این برنامه سرویس اعلان پس‌زمینه ندارد.</p></section>
  <section class="panel spaced hy-calendar-settings" aria-label="${gt('تنظیمات تقویم','Calendar preferences')}"><div class="split-title"><div><p class="eyebrow">${gt('تاریخ و تقویم','DATES & CALENDAR')}</p><h3>${gt('نوع تقویم برنامه','App calendar')}</h3><p class="panel-sub">${gt('انتخاب شما در حساب‌ها، تراکنش‌ها، چک‌ها، اقساط، گزارش‌ها و فرم‌ها اعمال می‌شود.','Your choice applies to accounts, transactions, checks, installments, reports and date fields.')}</p></div>${icon('calendar',23)}</div><div class="hy-calendar-options" role="group" aria-label="${gt('انتخاب نوع تقویم','Choose calendar')}">${[['persian',gt('شمسی','Solar Hijri')],['gregorian',gt('میلادی','Gregorian')],['islamic',gt('قمری','Hijri')]].map(([id,label])=>`<button type="button" class="hy-calendar-option ${selectedCalendar()===id?'is-selected':''}" data-action="choose-calendar" data-calendar="${id}" aria-pressed="${selectedCalendar()===id}"><strong>${label}</strong><small>${formatCalendarDate(today(),id)}</small>${selectedCalendar()===id?icon('check',17):''}</button>`).join('')}</div><p class="setting-caption">${gt('تمام تاریخ‌های قبلی محفوظ می‌مانند. تاریخ قمری بر پایه تقویم محاسباتی ام‌القری است و ممکن است با رؤیت محلی هلال یک روز اختلاف داشته باشد.','Existing dates remain unchanged. Hijri dates use the computed Umm al-Qura calendar and may differ from local moon sightings by one day.')}</p></section>
@@ -1873,7 +1928,9 @@ async function deleteAction(a){const w=ws(),id=a.dataset.id;if(a.dataset.action=
  else if(a.dataset.action==='delete-category'){const type=a.dataset.type,name=a.dataset.cat;if(w.transactions.some(t=>t.category===name&&t.type===type)||w.budgets.some(b=>b.category===name)){toast('این دسته در تراکنش یا بودجه استفاده شده و قابل حذف نیست.');return}if(!ask('دسته «'+name+'» حذف شود؟'))return;w.categories[type]=w.categories[type].filter(c=>c!==name)}
  await persist();renderShell();toast('حذف انجام شد.')}
 async function handleClick(ev){if(state.locked)return;if(ev.target.matches('[data-dismiss]')){closeModal();return}const a=ev.target.closest('[data-action]');if(!a)return;const action=a.dataset.action,id=a.dataset.id;
- try{if(action==='tx-show-more'){const current=window.scrollY;state.txVisibleLimit=(Number(state.txVisibleLimit)||100)+100;renderShell();window.scrollTo(0,current);return;}
+ try{if(action==='check-app-update'){await q66CheckUpdate();return;}
+ if(action==='apply-app-update'){await q66ApplyUpdate();return;}
+ if(action==='tx-show-more'){const current=window.scrollY;state.txVisibleLimit=(Number(state.txVisibleLimit)||100)+100;renderShell();window.scrollTo(0,current);return;}
  if(action.startsWith('jalali-')){checkJalaliAction(a);return;}
   if(action.startsWith('calendar-')){calendarPickerAction(a);return;}
  if(action==='guide-intro-dismiss')await dismissGuideWelcome();
