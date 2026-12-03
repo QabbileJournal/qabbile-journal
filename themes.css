@@ -1,0 +1,20 @@
+/* Exact theme palette sourced from QabbileJournal/qabile-vault/main/migration/login-themes.css, Dec 2026.
+   These base declarations are intentionally preserved verbatim. Journal-specific layout lives in app.css. */
+:root{color-scheme:light;--bg:#f6f7fb;--panel:#fff;--panel2:#f7f8fc;--text:#202c42;--muted:#6d7890;--line:#e7ebf2;--accent:#465fc7;--accent2:#3650b7;--hero:#172643;--hero2:#243a62;--hero-text:#fff}
+body[data-theme="studio"]{color-scheme:light}
+body[data-theme="night"]{color-scheme:dark;--bg:#0c1422;--panel:#17253a;--panel2:#1e3049;--text:#edf4ff;--muted:#a9bbd2;--line:#304259;--accent:#93b8ff;--accent2:#75a1fa;--hero:#243859;--hero2:#1b2a43;--hero-text:#f7faff}
+body[data-theme="sage"]{color-scheme:light;--bg:#f6f7f3;--panel:#fffefa;--panel2:#f5f7f1;--text:#273a36;--muted:#6b817b;--line:#e2e9e1;--accent:#347766;--accent2:#296b5b;--hero:#264c46;--hero2:#38675c;--hero-text:#fff}
+body[data-theme="obsidian"]{color-scheme:dark;--bg:#0f0d0b;--panel:#1d1712;--panel2:#251d15;--text:#f5ecdc;--muted:#c7b89d;--line:#3a2e1f;--accent:#d4a95e;--accent2:#b98934;--hero:#2b2015;--hero2:#17120d;--hero-text:#fff5e7}
+body[data-theme="platinum"]{color-scheme:light;--bg:#f3f5f8;--panel:#ffffff;--panel2:#f7f8fb;--text:#24303d;--muted:#67778a;--line:#dfe5ec;--accent:#6a84a6;--accent2:#516b8e;--hero:#556a85;--hero2:#8aa1bd;--hero-text:#fff}
+body[data-theme="royal"]{color-scheme:dark;--bg:#0d1020;--panel:#18203a;--panel2:#202a47;--text:#eef1ff;--muted:#acb4d9;--line:#303b61;--accent:#5ba0ff;--accent2:#457fea;--hero:#1c2550;--hero2:#273579;--hero-text:#f9fbff}
+body[data-theme="rose"]{color-scheme:dark;--bg:#180f16;--panel:#2b1923;--panel2:#331f2a;--text:#fff0f5;--muted:#d7b0bf;--line:#4a2a38;--accent:#e39ab5;--accent2:#cb7898;--hero:#5a243d;--hero2:#2f1724;--hero-text:#fff7fa}
+body[data-theme="emerald"]{color-scheme:dark;--bg:#0d1614;--panel:#172924;--panel2:#1d342d;--text:#effaf6;--muted:#aac8bb;--line:#2f4a3f;--accent:#3fc59a;--accent2:#2ea983;--hero:#16382f;--hero2:#0e231d;--hero-text:#f5fffb}
+body[data-theme="sand"]{color-scheme:light;--bg:#f7f1e8;--panel:#fffdf9;--panel2:#f6efe6;--text:#3d2f25;--muted:#7c6859;--line:#e5d7c8;--accent:#b17845;--accent2:#8f5f35;--hero:#8c5f3d;--hero2:#b58758;--hero-text:#fffaf5}
+body[data-theme="velvet"]{color-scheme:dark;--bg:#121416;--panel:#1D2126;--panel2:#242930;--text:#E8ECF0;--muted:#AFBAC5;--line:#39434E;--accent:#A6B6CA;--accent2:#8B9EB4;--hero:#22282F;--hero2:#15191E;--hero-text:#F1F3F6}
+body[data-theme="violet"]{color-scheme:dark;--bg:#1A1720;--panel:#292332;--panel2:#312A3C;--text:#EEE9F3;--muted:#C5B9D0;--line:#4A4055;--accent:#B7A6D2;--accent2:#A28CBF;--hero:#3A3048;--hero2:#211C29;--hero-text:#F3EDF8}
+body[data-theme="aurora"]{color-scheme:dark;--bg:#0B131D;--panel:#142536;--panel2:#192E40;--text:#EDF8FC;--muted:#AFCDD8;--line:#31505F;--accent:#70E5DB;--accent2:#56B5CF;--hero:#143849;--hero2:#172C4A;--hero-text:#F5FFFF}
+body[data-theme]{--vault-text:var(--text);--vault-input:var(--panel2);--vault-accent:var(--accent2);--vault-on-accent:#fff;--gold:var(--accent);--shadow:0 12px 50px color-mix(in srgb,var(--text) 9%,transparent)}
+body:is([data-theme=night],[data-theme=obsidian],[data-theme=royal],[data-theme=rose],[data-theme=emerald],[data-theme=velvet],[data-theme=violet],[data-theme=aurora]){--vault-accent:var(--accent);--vault-on-accent:#101824}
+body[data-theme=obsidian]{--vault-on-accent:#1f170c}body[data-theme=rose]{--vault-on-accent:#24111a}body[data-theme=emerald]{--vault-on-accent:#0c1a14}body[data-theme=velvet]{--vault-on-accent:#14181e}body[data-theme=violet]{--vault-on-accent:#211c29}body[data-theme=aurora]{--vault-on-accent:#0c2b33}
+body[data-theme="qabile"]{color-scheme:light;--bg:#F6F5F1;--panel:#FFFFFF;--panel2:#F0EEE7;--text:#20221B;--muted:#73766A;--line:#E3E4DC;--accent:#FA6B35;--accent2:#FA6B35;--hero:#27271D;--hero2:#27271D;--hero-text:#FFF5E7}
+body[data-theme=qabile]{--vault-accent:#FA6B35;--vault-on-accent:#20130D}
