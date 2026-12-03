@@ -1,14 +1,14 @@
 {
-  "name": "حساب‌یار ۷.۶ — Qabile Finance OS / شفق قطبی",
+  "name": "حساب‌یار — پایان فعالیت",
   "short_name": "حساب‌یار",
-  "description": "تم شفق قطبی حساب‌یار، با نورپردازی آبی یخی و سبز",
+  "description": "پایان رسمی فعالیت حساب‌یار؛ دریافت پشتیبان و انتقال به خزانه قبیله",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "../",
   "scope": "../",
   "display": "standalone",
-  "background_color": "#0B131D",
-  "theme_color": "#111D2B",
+  "background_color": "#142c29",
+  "theme_color": "#142c29",
   "icons": [
     {
       "src": "aurora-192.png",

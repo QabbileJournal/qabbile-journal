@@ -1,14 +1,14 @@
 {
-  "name": "حساب‌یار ۷.۶ — Qabile Finance OS",
+  "name": "حساب‌یار — پایان فعالیت",
   "short_name": "حساب‌یار",
-  "description": "مدیریت مالی شخصی و کسب‌وکار در دو دفتر مستقل با ۱۲ تم هماهنگ با لوگوی قبیله",
+  "description": "پایان رسمی فعالیت حساب‌یار؛ دریافت پشتیبان و انتقال به خزانه قبیله",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "../",
   "scope": "../",
   "display": "standalone",
-  "background_color": "#142453",
-  "theme_color": "#18203A",
+  "background_color": "#142c29",
+  "theme_color": "#142c29",
   "icons": [
     {
       "src": "royal-192.png",

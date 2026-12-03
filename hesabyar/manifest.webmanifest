@@ -1,14 +1,14 @@
 {
-  "name": "حساب‌یار ۷.۶ — Qabile Finance OS Bank Intelligence",
+  "name": "حساب‌یار — پایان فعالیت",
   "short_name": "حساب‌یار",
-  "description": "سیستم مالی شخصی و کسب‌وکار با مرکز فرمان ماکسیمالیست، جست‌وجوی سراسری، سناریوساز و ۱۲ تم",
+  "description": "پایان رسمی فعالیت حساب‌یار؛ دریافت پشتیبان و انتقال به خزانه قبیله",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f6f7fb",
-  "theme_color": "#1b4841",
+  "background_color": "#142c29",
+  "theme_color": "#142c29",
   "icons": [
     {
       "src": "icon-192.png",

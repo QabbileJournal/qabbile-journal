@@ -1,14 +1,6 @@
-const CACHE = 'hesabyar-v7.7-countdown-2026-12-03';
-const ASSETS = ['./', './index.html', './qabile-design-system.css', './motion-studio-v43.js', './atelier-noir-v44.js', './wealth-core.js', './finance-safety.js', './app.js', './app.js?v=77', './migration-notice.js?v=77', './migration-notice.css?v=77', './bank-bridge.js', './bank-connection.js', './bank-managed.js', './bank-service.json', './i18n.js', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png', './manifest.webmanifest', './version.json', ...['studio','night','sage','obsidian','platinum','royal','rose','emerald','sand','velvet','violet','aurora'].flatMap(t => [`./themes/${t}.svg`,`./themes/${t}.webmanifest`,`./themes/${t}-180.png`,`./themes/${t}-192.png`,`./themes/${t}-512.png`])];
-self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())));
-self.addEventListener('activate', event => event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith('hesabyar-') && key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim())));
-self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
-  if (new URL(event.request.url).pathname.endsWith('/version.json')) {event.respondWith(fetch(event.request,{cache:'no-store'}));return;}
-  event.respondWith(fetch(event.request,{cache:'no-cache'}).then(response => {
-    if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy)); }
-    return response;
-  }).catch(() => caches.match(event.request)));
-});
-
-self.addEventListener('message', event => {if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
+const CACHE='hesabyar-v7.8-retired';
+const ASSETS=['./index.html','./migration-notice.css?v=78','./migration-notice.js?v=78','./icon.svg','./icon-180.png','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('hesabyar-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();for(const c of await self.clients.matchAll({type:'window',includeUncontrolled:true})){if(c.url.startsWith(self.registration.scope))try{await c.navigate(new URL('index.html',self.registration.scope).href);}catch{}}})()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||!u.href.startsWith(self.registration.scope))return;if(e.request.mode==='navigate'){e.respondWith(caches.open(CACHE).then(c=>c.match('./index.html')).then(r=>r||fetch('./index.html')));return;}if(u.pathname.endsWith('/version.json')){e.respondWith(fetch(e.request,{cache:'no-store'}));return;}if(/\/(app|bank-bridge|bank-connection|bank-managed|wealth-core|finance-safety|motion-studio-v43|atelier-noir-v44|i18n)\.js$/.test(u.pathname)){e.respondWith(new Response('/* Hesabyar retired */',{headers:{'Content-Type':'application/javascript'}}));return;}e.respondWith(caches.open(CACHE).then(c=>c.match(e.request)).then(r=>r||fetch(e.request)));});
+self.addEventListener('message',e=>{if(e.data?.type==='SKIP_WAITING')self.skipWaiting();});

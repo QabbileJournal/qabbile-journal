@@ -1,36 +1,15 @@
-/* Local notice only. No tracking, data collection, storage changes, or forced redirect. */
 (()=>{'use strict';
- const dialog=document.getElementById('hy-migration-notice');
- const backup=document.getElementById('hy-migration-backup');
- const ack=document.getElementById('hy-migration-ack');
- if(!dialog||!backup||!ack)return;
- const deadline=Date.parse('2026-12-04T00:00:00+03:30');
- const countdown=dialog.querySelector('.hy-countdown');
- const status=document.getElementById('hy-countdown-status');
- const fields=['hours','minutes','seconds'].map(k=>document.getElementById('hy-countdown-'+k));
- const fa=new Intl.NumberFormat('fa-IR',{minimumIntegerDigits:2,useGrouping:false});
- let timer=null;
- function tick(){
-   if(!countdown||!status||fields.some(x=>!x))return false;
-   const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));
-   [Math.floor(left/3600),Math.floor(left/60)%60,left%60].forEach((n,i)=>{const s=fa.format(n);if(fields[i].textContent!==s)fields[i].textContent=s;});
-   countdown.classList.toggle('is-expired',left===0);
-   if(left===0){status.textContent='مهلت انتقال به پایان رسید';document.getElementById('hy-migration-title').textContent='مهلت انتقال به پایان رسید.';if(timer!==null){clearInterval(timer);timer=null;}}
-   return left>0;
- }
- function startCountdown(){if(timer!==null)clearInterval(timer);timer=null;if(tick())timer=setInterval(tick,250);}
- window.addEventListener('pageshow',startCountdown);
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)startCountdown();});
- startCountdown();
- let hiddenAt=0;
- function show(){if(!dialog.open){if(typeof dialog.showModal==='function')dialog.showModal();else{dialog.setAttribute('open','');document.body.classList.add('hy-migration-fallback');}}}
- function close(){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');document.body.classList.remove('hy-migration-fallback');}
- dialog.addEventListener('cancel',e=>{e.preventDefault();e.stopPropagation()});
- dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();}});
- ack.addEventListener('click',close);
- document.addEventListener('hesabyar:migration-ready',()=>{backup.disabled=false;});
- backup.addEventListener('click',()=>{if(backup.disabled)return;close();document.dispatchEvent(new Event('hesabyar:migration-backup'));});
- window.addEventListener('pageshow',e=>{if(e.persisted)show();});
- document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(hiddenAt){const elapsed=Date.now()-hiddenAt;hiddenAt=0;if(elapsed>=120000)show();}});
- show();
+const $=id=>document.getElementById(id),form=$('export'),button=$('backup'),msg=$('message'),pinLabel=$('pin-label');
+let ledger=null,attempts=0,blockedUntil=0,busy=false;
+const say=s=>{msg.textContent=s;};
+const bytesToB64=bytes=>{let out='';for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(out);};
+const b64ToBytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+function readLedger(){return new Promise((resolve,reject)=>{const req=indexedDB.open('hesabyar_local_v1',1);req.onupgradeneeded=()=>{req.transaction.abort();};req.onerror=()=>{if(req.error?.name==='AbortError')resolve(null);else reject(req.error);};req.onsuccess=()=>{const db=req.result;try{if(!db.objectStoreNames.contains('data')){db.close();resolve(null);return;}const tx=db.transaction('data','readonly'),r=tx.objectStore('data').get('ledger');r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>reject(r.error);tx.oncomplete=tx.onabort=()=>db.close();}catch(e){db.close();reject(e);}};});}
+async function verify(pin,cfg){if(!/^\d{6,12}$/.test(pin)||cfg.version!==1||!Number.isInteger(cfg.iterations)||cfg.iterations<100000||cfg.iterations>500000)return false;const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);const got=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:b64ToBytes(cfg.salt),iterations:cfg.iterations,hash:'SHA-256'},k,256)),wanted=b64ToBytes(cfg.hash);let diff=got.length^wanted.length;for(let i=0;i<got.length;i++)diff|=got[i]^(wanted[i]||0);return diff===0;}
+async function encrypt(data,password){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:210000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt']);const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(data)));return {format:'hesabyar-encrypted-v1',algorithm:'AES-256-GCM',kdf:'PBKDF2-SHA256',iterations:210000,salt:bytesToB64(salt),iv:bytesToB64(iv),payload:bytesToB64(new Uint8Array(encrypted))};}
+button.addEventListener('click',()=>{form.hidden=false;button.hidden=true;form.querySelector('input:not([type=hidden])');(pinLabel.hidden?form.elements.password:form.elements.pin).focus();});
+$('cancel').addEventListener('click',()=>{if(busy)return;form.reset();form.hidden=true;button.hidden=false;});
+form.addEventListener('submit',async e=>{e.preventDefault();if(busy||!ledger)return;if(Date.now()<blockedUntil){say('تلاش‌های ناموفق زیاد است؛ کمی بعد دوباره تلاش کنید.');return;}const p=form.elements.password.value;if(p.length<12||p!==form.elements.repeat.value){say('گذرواژه و تکرار آن باید یکسان و حداقل ۱۲ کاراکتر باشند.');return;}busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;try{const current=await readLedger();if(!current)throw Error('اطلاعات ذخیره‌شده یافت نشد.');const cfg=current.settings?.pinLock;if(cfg&&!await verify(form.elements.pin.value,cfg)){attempts++;if(attempts>=5)blockedUntil=Date.now()+Math.min(300000,30000*Math.pow(2,Math.floor((attempts-5)/5)));say('PIN نادرست است.');return;}const payload=await encrypt(current,p);const url=URL.createObjectURL(new Blob([JSON.stringify(payload)],{type:'application/json;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='hesabyar-encrypted-backup-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);attempts=0;form.reset();form.hidden=true;button.hidden=false;say('درخواست دانلود انجام شد. فایل و گذرواژه را نگه دارید و بازیابی را در خزانه قبیله بررسی کنید.');}catch(e){say('ساخت پشتیبان انجام نشد. اطلاعات مرورگر را حذف نکنید و دوباره تلاش کنید.');}finally{busy=false;submit.disabled=false;}});
+readLedger().then(data=>{ledger=data;if(!data){say('در این مرورگر اطلاعاتی یافت نشد. برای پشتیبان‌گیری از همان دستگاه و مرورگر قبلی استفاده کنید.');return;}if(!globalThis.crypto?.subtle){say('برای ساخت فایل رمزدار از مرورگر سازگار و اتصال امن استفاده کنید.');return;}pinLabel.hidden=!data.settings?.pinLock;form.elements.pin.required=!pinLabel.hidden;button.disabled=false;say('اطلاعات محلی پیدا شد؛ امکان دریافت پشتیبان فراهم است.');}).catch(()=>say('دسترسی به اطلاعات محلی ممکن نیست. داده‌های مرورگر را حذف نکنید.'));
+if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});}
 })();
