@@ -1,6 +1,6 @@
 /* Qabile Finance OS 3.1 Phase 1 — Product experience rebuild; 3.0 accounting engine preserved */
 (()=>{'use strict';
-const APP_VERSION='7.6';
+const APP_VERSION='7.7';
 let migrationBackupPending=false;
 function openMigrationBackup(){if(!state.data)return;if(state.locked){migrationBackupPending=true;document.querySelector('#pin-unlock-form input')?.focus();return;}migrationBackupPending=false;if(state.tourActive)endTour();document.getElementById('guide-welcome-root').innerHTML='';state.menu=false;state.page='settings';renderShell();encryptedBackupModal();}
 let bankBridgeConnection={url:'',token:'',workspace:'personal',status:'disconnected',lastPoll:0,error:''};
@@ -62,7 +62,7 @@ const PERSIAN_MONTHS=['فروردین','اردیبهشت','خرداد','تیر',
 const locale=()=>state.data?.settings?.language==='en'?'en':'fa';
 const localizedCurrency=c=>locale()==='en'?(CURRENCY_EN[c]||window.HY_I18N?.translate(CURRENCIES[c]||c)||c):(CURRENCIES[c]||c);
 const CURRENCY_EN={IRT:'Toman',IRR:'Iranian Rial',USDT:'Tether',USD:'US Dollar',EUR:'Euro',GBP:'British Pound',CHF:'Swiss Franc',JPY:'Japanese Yen',CNY:'Chinese Yuan',CAD:'Canadian Dollar',AUD:'Australian Dollar',NZD:'New Zealand Dollar',SEK:'Swedish Krona',NOK:'Norwegian Krone',DKK:'Danish Krone',SGD:'Singapore Dollar',HKD:'Hong Kong Dollar',KRW:'South Korean Won',INR:'Indian Rupee',TRY:'Turkish Lira',SAR:'Saudi Riyal',AED:'UAE Dirham',QAR:'Qatari Riyal',KWD:'Kuwaiti Dinar',ZAR:'South African Rand',BRL:'Brazilian Real',MXN:'Mexican Peso',RUB:'Russian Ruble',PLN:'Polish Zloty',THB:'Thai Baht',IDR:'Indonesian Rupiah',AFN:'Afghan Afghani',PKR:'Pakistani Rupee',IQD:'Iraqi Dinar'};
-const localize=root=>{document.documentElement.lang=locale();document.documentElement.dir=locale()==='en'?'ltr':'rtl';document.title=locale()==='en'?'Hesabyar 7.6 | Qabile Finance OS':'حساب‌یار ۷.۶ | حسابداری قبیله';window.HY_I18N?.apply(root,locale());};
+const localize=root=>{document.documentElement.lang=locale();document.documentElement.dir=locale()==='en'?'ltr':'rtl';document.title=locale()==='en'?'Hesabyar 7.7 | Qabile Finance OS':'حساب‌یار ۷.۷ | حسابداری قبیله';window.HY_I18N?.apply(root,locale());};
 const jalaliParts=(date)=>{const d=new Date(date+'T12:00:00');const parts=new Intl.DateTimeFormat('en-US-u-ca-persian',{year:'numeric',month:'numeric',day:'numeric'}).formatToParts(d);const find=t=>Number(parts.find(x=>x.type===t)?.value);return {year:find('year'),month:find('month'),day:find('day')}};
 const jalaliKey=date=>{const j=jalaliParts(date);return `${j.year}-${String(j.month).padStart(2,'0')}`};
 const monthNow=()=>calendarMonthKey(today());
