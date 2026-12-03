@@ -1,15 +1,15 @@
 {
   "id": "./",
-  "name": "QABBILE EDGE LAB 3.2 — ژورنال معاملاتی قبیله",
+  "name": "QABBILE EDGE LAB 3.2.1 — ژورنال معاملاتی قبیله",
   "short_name": "QABBILE",
-  "description": "ژورنال معاملاتی رایگان قبیله؛ بازار زنده کریپتو، واچ‌لیست شخصی، قیمت فارکس و طلا، تحلیل و مدیریت استراتژی.",
+  "description": "ژورنال معاملاتی قبیله؛ مجموعه ۱۳ تم هماهنگ با خزانه قبیله، تم پیش‌فرض قبیله، بازار زنده، تحلیل و مدیریت استراتژی.",
   "lang": "fa",
   "dir": "rtl",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1016",
-  "theme_color": "#0b1016",
+  "background_color": "#F6F5F1",
+  "theme_color": "#F6F5F1",
   "icons": [
     {
       "src": "icon-192.png",
