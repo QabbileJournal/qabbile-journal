@@ -1,6 +1,6 @@
 /* QABBILE EDGE LAB v3.3 — versioned offline cache */
-const CACHE='qabbile-edge-lab-3-3-vault-themes-1';
-const STATIC=['./','./index.html','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./live-market.css','./vault-themes.css','./maximal-signature.css?v=3.3.0','./live-market.js','./market-tv.html'];
+const CACHE='qabbile-edge-lab-3-4-journal-pro-1';
+const STATIC=['./','./index.html','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest','./journal-pro.css','./journal-pro.js','./vault-themes.css','./live-market.css','./live-market.js','./market-tv.html','./live-market.css','./vault-themes.css','./maximal-signature.css?v=3.3.0','./live-market.js','./market-tv.html'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(STATIC)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('qabbile-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{
