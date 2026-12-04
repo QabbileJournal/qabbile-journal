@@ -1,6 +1,16 @@
-/* QABBILE JOURNAL 4.0: network-first app shell; optional offline read */
-const CACHE='qabbile-journal-v4-rebuilt-2026-12-03';
-const FILES=['./','./index.html','./themes.css','./app.css','./app.js','./manifest.webmanifest','./icon.svg','./icon-192.png','./icon-512.png'];
-self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('qabbile-journal-v4-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||new URL(r.url).origin!==self.location.origin)return;e.respondWith(fetch(r).then(res=>{if(res.ok){const clone=res.clone();caches.open(CACHE).then(c=>c.put(r,clone)).catch(()=>{});}return res;}).catch(async()=>await caches.match(r)||((r.mode==='navigate')?await caches.match('./index.html'):Response.error())))});
+const CACHE='qabbile-journal-flagship-2026-12-04-r1';
+const ASSETS=['./','./index.html','./app.js','./app.css','./maximal-terminal.css','./weekly-studio.css','./trust-layer.css','./data-health.css','./broker-import.js','./broker-import.css','./edge-studio.css','./edge-engine.js','./draft-guard.js','./cloud-config.js','./cloud-core.js','./cloud-sync.js','./cloud-sync.css','./vault-themes.css','./market-tv.html','./icon.svg','./icon-192.png','./icon-512.png','./manifest.webmanifest'];
+const ALLOWED=new Set(ASSETS.map(asset=>new URL(asset,self.registration.scope).href));
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('qabbile-journal-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+ const req=event.request;
+ if(req.method!=='GET'||new URL(req.url).origin!==self.location.origin)return;
+ const url=new URL(req.url);
+ // Query variants are deliberately not cached; the cache has a fixed, bounded key set.
+ if(url.search||!ALLOWED.has(url.href))return;
+ event.respondWith((async()=>{
+  try{const response=await fetch(req);if(response.ok){const cache=await caches.open(CACHE);await cache.put(req,response.clone())}return response}
+  catch(err){const cached=await caches.match(req);if(cached)return cached;if(req.mode==='navigate'){const fallback=await caches.match('./index.html');if(fallback)return fallback}throw err}
+ })());
+});
