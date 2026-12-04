@@ -94,3 +94,13 @@
 .qlot-section input[type="number"]{font-family:'Segoe UI',Arial,sans-serif}
 @media(max-width:600px){.qlot-section .qlot-market-card{padding:13px}.qlot-section .qlot-output-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.qlot-section .qlot-output-head{padding:15px}.qlot-section .qlot-quick-actions .btn{padding:5px}.qlot-section .qlot-live-actions .btn{flex:1;white-space:normal;line-height:1.8}.qlot-section .qlot-bidask b{font-size:13px}}
 @media(max-width:385px){.qlot-section .qlot-output-grid{grid-template-columns:1fr}.qlot-section .qlot-market-top{flex-wrap:wrap}}
+
+/* Prop firm risk ceilings: intentionally user-supplied, no fictional platform limits. */
+.qlot-section .qlot-prop-panel{margin:14px 0 17px;padding:15px 16px;border:1px solid color-mix(in srgb,var(--accent) 35%,var(--line));border-radius:14px;background:var(--panel2)}
+.qlot-section .qlot-prop-panel[hidden]{display:none!important}
+.qlot-section .qlot-prop-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.qlot-section .qlot-prop-head strong{display:block;color:var(--text);font-size:13px}
+.qlot-section .qlot-prop-head small{display:block;color:var(--muted);font-size:10px;line-height:2;font-weight:450;margin-top:3px}
+.qlot-section .qlot-prop-head>span{font:800 10px/1.5 Segoe UI,sans-serif;letter-spacing:1.2px;color:var(--accent);white-space:nowrap}
+.qlot-section .qlot-prop-panel p{font-size:10px;color:var(--muted);line-height:2;margin:8px 0 0}
+@media(max-width:500px){.qlot-section .qlot-prop-panel{padding:11px}.qlot-section .qlot-prop-head{flex-wrap:wrap}}

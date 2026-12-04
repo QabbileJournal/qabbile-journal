@@ -1,4 +1,4 @@
-/* QABBILE / Risk Studio 3.0
+/* QABBILE / Risk Studio 4.0
    One native journal calculator, market-specific position sizing, optional public market data.
    Not a broker bridge: no unverified broker execution quotes or contract specifications.
    Calculations are deterministic. No orders; existing journal database is untouched. */
@@ -9,9 +9,11 @@
  const FIAT=new Set(['USD','EUR','GBP','JPY','CHF','CAD','AUD','NZD','TRY']);
  const FOREX=['EURUSD','GBPUSD','USDJPY','EURGBP','USDCHF','USDCAD','AUDUSD','NZDUSD','EURJPY','GBPJPY','XAUUSD','XAGUSD'];
  const CRYPTO=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT','ADAUSDT','AVAXUSDT','LINKUSDT','LTCUSDT','INJUSDT','SUIUSDT','UNIUSDT','HYPEUSDT','ASTERUSDT'];
- const BROKERS=[['truetrade','TrueTrade / MT5'],['alpari','Alpari'],['amarkets','AMarkets'],['litefinance','LiteFinance'],['errante','Errante'],['opofinance','OpoFinance'],['xchief','xChief'],['wm','WM Markets'],['other','بروکر دیگر']];
- const DF={mode:'forex',kind:'spot',venue:'binance',broker:'truetrade',source:'auto',symbol:'EURUSD',currency:'USD',capital:'1000',riskPercent:'1',side:'long',entry:'',stop:'',target:'',autoEntry:true,contract:'100000',step:'0.01',minLot:'0.01',maxLot:'100',qtyStep:'0.00001',minQty:'0.00001',maxQty:'1000000',minNotional:'0',leverage:'100',fee:'0',feeOpen:'0.10',feeClose:'0.10',slippage:'0',conversion:'',contractConfirmed:false};
+ const BROKERS=[['truetrade','TrueTrade / MT5'],['alpari','Alpari'],['amarkets','AMarkets'],['litefinance','LiteFinance'],['errante','Errante'],['opofinance','OpoFinance'],['xchief','xChief'],['wm','WM Markets'],['proopco','پراپکو (ProopCo) · پراپ‌فرم'],['sgb','سرمایه‌گذار برتر (SGB) · پراپ‌فرم'],['other','بروکر دیگر']];
+ const DF={mode:'forex',kind:'spot',venue:'binance',broker:'truetrade',source:'auto',symbol:'EURUSD',currency:'USD',capital:'1000',riskPercent:'1',side:'long',entry:'',stop:'',target:'',autoEntry:true,contract:'100000',step:'0.01',minLot:'0.01',maxLot:'100',qtyStep:'0.00001',minQty:'0.00001',maxQty:'1000000',minNotional:'0',leverage:'100',fee:'0',feeOpen:'0.10',feeClose:'0.10',slippage:'0',conversion:'',contractConfirmed:false,propPhase:'evaluation',propDailyRemaining:'',propOverallRemaining:'',propOpenRisk:''};
  let quote=null,spec=null,conversion=null,quoteReq=0,metaReq=0,convReq=0,quoteCtrl=null,metaCtrl=null,convCtrl=null,pollTimer=null,symbolTimer=null,lastFetch=0,lastPaintError='';
+ const PROPS=new Set(['proopco','sgb']);
+ const isProp=p=>p.mode==='forex'&&PROPS.has(String(p.broker||''));
  const n=x=> x===null||x===undefined||String(x).trim()===''?NaN:Number(x);
  const good=x=>Number.isFinite(x)&&x>0;
  const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,13 +63,37 @@
    if(p.side==='long' ? stop>=entry : stop<=entry)throw Error(p.side==='long'?'در خرید، حد ضرر باید پایین‌تر از ورود باشد.':'در فروش، حد ضرر باید بالاتر از ورود باشد.');
    if(Number.isFinite(target)&&target!==0&&(p.side==='long'?target<=entry:target>=entry))throw Error('حد سود باید در سمت سودده معامله باشد.');
    if(!['long','short'].includes(p.side))throw Error('جهت معامله معتبر نیست.');
-   const ins=identify(p),fx=rates(p,ins,entry,stop,target,opts.conversion),budget=capital*riskPct/100;
+   const ins=identify(p),fx=rates(p,ins,entry,stop,target,opts.conversion),requestedBudget=capital*riskPct/100;
+   let budget=requestedBudget;const prop=isProp(p);let propCaps=null;
+   if(prop){
+     const optionalAmount=(value,label)=>{
+       if(value===null||value===undefined||String(value).trim()==='')return null;
+       const number=Number(value);
+       if(!Number.isFinite(number)||number<0)throw Error(label+' باید عدد صفر یا مثبت باشد.');
+       return number;
+     };
+     const daily=optionalAmount(p.propDailyRemaining,'فضای مجاز افت روزانه');
+     const overall=optionalAmount(p.propOverallRemaining,'فضای مجاز افت کل');
+     const openRisk=optionalAmount(p.propOpenRisk,'ریسک معاملات باز')??0;
+     // Remaining room is supplied by the user, never inferred from generic prop rules.
+     if(daily!==null)budget=Math.min(budget,Math.max(0,daily-openRisk));
+     if(overall!==null)budget=Math.min(budget,Math.max(0,overall-openRisk));
+     propCaps={daily,overall,openRisk,complete:daily!==null&&overall!==null,limited:budget<requestedBudget-1e-10};
+   }
    const slippage=n(p.slippage),leverage=n(p.leverage);
    if(!(slippage>=0&&slippage<=10))throw Error('لغزش قیمت باید بین صفر و ۱۰٪ باشد.');
    if(!(good(leverage)&&leverage<=1000))throw Error('اهرم معتبر وارد کن (۱ تا ۱۰۰۰).');
    const hasTarget=good(target),dist=Math.abs(entry-stop),tpDist=hasTarget?Math.abs(target-entry):0;
    let unitRisk,unitProfit,raw,volume,unit,notional,margin,pipValue=null,step,min,max,minNotional=0;
    const warnings=[];
+   if(prop){
+     const name=p.broker==='proopco'?'پراپکو':'سرمایه‌گذار برتر';
+     warnings.push('این حساب، حساب ارزیابی پراپ است؛ انتخاب '+name+' قیمت اختصاصی MT5 یا مشخصات قرارداد آن را به صورت خودکار وصل نمی‌کند.');
+     if(!propCaps.complete)warnings.push('برای بررسی سقف ضرر حساب پراپ، فضای باقی‌مانده افت روزانه و کلی را از پنل همان پلن وارد کن. تا آن زمان محاسبه فقط با درصد ریسک انجام شده است.');
+     if(propCaps.limited)warnings.push('بودجه ریسک به دلیل محدودیت افت حساب پراپ از '+fmtMoney(requestedBudget,p.currency)+' به '+fmtMoney(budget,p.currency)+' کاهش یافت.');
+     if(propCaps.openRisk>0)warnings.push('ریسک معاملات باز از فضای مجاز افت درج‌شده کسر شده است؛ ریسک شناور و قوانین همبستگی همچنان نیازمند بررسی هستند.');
+     warnings.push('سقف‌های افت، مبنای بالانس/اکوئیتی، محدودیت ریسک شناور، کمیسیون و شرایط هر پلن را از قوانین جاری و پنل همان حساب تأیید کن.');
+   }
    if(ins.type==='crypto'){
      step=n(p.qtyStep);min=n(p.minQty);max=n(p.maxQty);minNotional=n(p.minNotional);
      const feeOpen=n(p.feeOpen)/100,feeClose=n(p.feeClose)/100;
@@ -117,7 +143,7 @@
    if(!volume)warnings.unshift('برای حداقل سفارش مجاز، سرمایه یا سقف ریسک کافی نیست؛ سفارش پیشنهاد نمی‌شود.');
    if(hasTarget&&volume>0&&profit<=0)warnings.push('پس از هزینه‌های تخمینی، سود احتمالی مثبت نیست.');
    if(risk>budget+1e-7)throw Error('خطای اعتبارسنجی: ریسک محاسبه‌شده از بودجه عبور کرد.');
-   const result={mode:p.mode,kind:p.kind,volume,unit,raw,capital,budget,risk,profit,rr:hasTarget&&risk>0?profit/risk:null,
+   const result={mode:p.mode,kind:p.kind,volume,unit,raw,capital,budget,requestedBudget,propCaps,propFirm:prop?p.broker:null,risk,profit,rr:hasTarget&&risk>0?profit/risk:null,
      step,min,max,notional,margin,unitRisk,unitProfit,pipValue,quote:ins.quote,currency:p.currency,hasTarget,ins,fx,
      warnings,verified:ins.type==='crypto'?!!opts.specVerified:(!!p.contractConfirmed&&ins.type!=='custom')};
    return result;
@@ -129,6 +155,7 @@
    const p=snapshot(form),fx=p.mode==='forex';
    document.getElementById('qlot-forex-row').hidden=!fx;
    document.getElementById('qlot-crypto-row').hidden=fx;
+   const propPanel=document.getElementById('qlot-prop-row');if(propPanel)propPanel.hidden=!isProp(p);
    document.querySelectorAll('#qlotForm .qlot-only-fx').forEach(e=>e.hidden=!fx);
    document.querySelectorAll('#qlotForm .qlot-only-crypto').forEach(e=>e.hidden=fx);
    document.getElementById('qlot-api-wrap').hidden=!fx||p.source!=='twelvedata';
@@ -141,7 +168,7 @@
    document.getElementById('qlot-side').querySelector('option[value="short"]').disabled=!fx&&p.kind==='spot';
    if(!fx&&p.kind==='spot'&&p.side==='short')form.elements.side.value='long';
    const note=document.getElementById('qlot-market-note');
-   if(note)note.textContent=fx?'قیمت عمومی بازار با قیمت حساب MT5 یکسان نیست؛ قرارداد هر حساب را تأیید کن.':p.venue==='truetrade'?'قیمت Binance صرفاً مرجع TrueTrade است؛ مشخصات قرارداد خودکار از TrueTrade دریافت نمی‌شود.':'قیمت و فیلترهای سفارش Binance از API عمومی دریافت می‌شوند؛ کارمزد به حساب کاربر وابسته است.';
+   if(note)note.textContent=fx?(isProp(p)?'قیمت فقط مرجع عمومی فارکس است؛ برای این پراپ‌فرم قیمت قابل اجرای MT5 و مشخصات نماد از سرور اختصاصی دریافت نشده است.':'قیمت عمومی بازار با قیمت حساب MT5 یکسان نیست؛ قرارداد هر حساب را تأیید کن.'):p.venue==='truetrade'?'قیمت Binance صرفاً مرجع TrueTrade است؛ مشخصات قرارداد خودکار از TrueTrade دریافت نمی‌شود.':'قیمت و فیلترهای سفارش Binance از API عمومی دریافت می‌شوند؛ کارمزد به حساب کاربر وابسته است.';
  }
  function applyFxPreset(form){
    if(form.elements.mode.value!=='forex')return;
@@ -150,11 +177,11 @@
    form.elements.contractConfirmed.checked=false;
  }
  function resultHTML(r,p){
-   const checkedText=r.mode==='crypto' && r.verified ? 'فیلترهای سفارش Binance دریافت شدند؛ کارمزد برآوردی است' : r.verified?'با مشخصات بررسی‌شده کاربر':'برآوردی؛ قرارداد/هزینه‌ها تأیید نشده‌اند';
+   const checkedText=r.propFirm?(r.propCaps?.complete?'برآورد بر اساس سقف‌های واردشده؛ قواعد حساب تأیید نشده':'برآورد مشروط؛ محدودیت‌های پراپ کامل نیست') : r.mode==='crypto' && r.verified ? 'فیلترهای سفارش Binance دریافت شدند؛ کارمزد برآوردی است' : r.verified?'با مشخصات بررسی‌شده کاربر':'برآوردی؛ قرارداد/هزینه‌ها تأیید نشده‌اند';
    const vol=r.volume?fmt(r.volume,r.mode==='forex'?4:9):'0';const curr=safe(r.currency),warn=r.warnings.map(x=>`<p class="qlot-alert">${safe(x)}</p>`).join('');
    return `<div class="qlot-output-head"><div><small>POSITION SIZE • RISK FIRST</small><span>حجم پیشنهادی • ${safe(checkedText)}</span></div><b dir="ltr">${vol} <em>${r.mode==='forex'?'LOT':r.ins.base}</em></b></div>
    <div class="qlot-output-grid">
-     <div><small>ریسک مجاز</small><b dir="ltr">${fmtMoney(r.budget,curr)}</b></div>
+     <div><small>${r.propFirm?'بودجه نهایی با سقف پراپ':'ریسک مجاز'}</small><b dir="ltr">${fmtMoney(r.budget,curr)}</b></div>
      <div><small>زیان تا حد ضرر (با هزینه‌ها)</small><b dir="ltr" class="qlot-neg">${fmtMoney(r.risk,curr)}</b></div>
      <div><small>سود خالص در تارگت</small><b dir="ltr" class="qlot-pos">${r.hasTarget?fmtMoney(r.profit,curr):'—'}</b></div>
      <div><small>ریسک به ریوارد خالص</small><b dir="ltr">${r.rr!=null?`1 : ${fmt(r.rr,2)}`:'—'}</b></div>
@@ -167,7 +194,7 @@
  }
  function render(){
    const p=load();const fx=p.mode==='forex';
-   return `<section class="form-section qlot-section" id="qlotSection"><div class="qlot-heading"><div><div class="section-kicker">QABBILE · RISK CALCULATOR 3.0</div><h2>محاسبه‌گر هوشمند معامله</h2><p class="section-note">بازار و نماد را انتخاب کن؛ قیمت به‌صورت خودکار دریافت می‌شود. برای تعیین حجم فقط حد ضرر را مشخص کن.</p></div><span class="qlot-live-mark">● قیمت با منبع مشخص</span></div>
+   return `<section class="form-section qlot-section" id="qlotSection"><div class="qlot-heading"><div><div class="section-kicker">QABBILE · RISK CALCULATOR 4.0</div><h2>محاسبه‌گر هوشمند معامله</h2><p class="section-note">بازار و نماد را انتخاب کن؛ قیمت به‌صورت خودکار دریافت می‌شود. برای تعیین حجم فقط حد ضرر را مشخص کن.</p></div><span class="qlot-live-mark">● قیمت با منبع مشخص</span></div>
    <form id="qlotForm" autocomplete="off" novalidate>
      <div class="qlot-block-label"><span class="qlot-step-num">01</span> بازار معامله</div>
      <div class="qlot-market-switch" role="group" aria-label="انتخاب بازار">
@@ -176,6 +203,16 @@
      <div class="form-grid two qlot-grid qlot-select-row" id="qlot-forex-row" ${!fx?'hidden':''}>
        <label class="field"><span>بروکر فارکس</span><select name="broker">${BROKERS.map(([k,t])=>opt(k,t,p.broker)).join('')}</select></label>
        <label class="field"><span>منبع قیمت مرجع</span><select name="source">${opt('auto','خودکار • Kraken / Gold-API (بدون کلید)',p.source)}${opt('twelvedata','Twelve Data (API Key)',p.source)}</select></label></div>
+     <div class="qlot-prop-panel" id="qlot-prop-row" ${!isProp(p)?'hidden':''}>
+       <div class="qlot-prop-head"><div><strong>کنترل محدودیت حساب پراپ</strong><small>سقف‌های واقعی پلن خودت را از پنل حساب وارد کن؛ برنامه هیچ درصد ثابتی را برای پراپکو یا SGB فرض نمی‌کند.</small></div><span>PROP RISK</span></div>
+       <div class="form-grid two qlot-grid">
+         <label class="field"><span>مرحله حساب</span><select name="propPhase">${opt('evaluation','چالش / ارزیابی',p.propPhase)}${opt('funded','حساب فاند / مرحله نهایی',p.propPhase)}</select></label>
+         ${field('propDailyRemaining','فضای باقی‌مانده افت روزانه',p.propDailyRemaining,'type="number" min="0" step="any" inputmode="decimal" placeholder="از پنل حساب، به ارز حساب"')}
+         ${field('propOverallRemaining','فضای باقی‌مانده افت کل',p.propOverallRemaining,'type="number" min="0" step="any" inputmode="decimal" placeholder="از پنل حساب، به ارز حساب"')}
+         ${field('propOpenRisk','ریسک معاملات باز (اختیاری)',p.propOpenRisk,'type="number" min="0" step="any" inputmode="decimal" placeholder="اگر در اعداد بالا کسر نشده"')}
+       </div>
+       <p>ریسک معاملات باز فقط وقتی از سقف‌ها کم می‌شود که آن را قبلاً در مقادیر بالا لحاظ نکرده باشی. محدودیت‌های ریسک شناور، زمان ریست و قوانین اختصاصی پلن به‌صورت خودکار تأیید نمی‌شوند.</p>
+     </div>
      <div class="form-grid two qlot-grid qlot-select-row" id="qlot-crypto-row" ${fx?'hidden':''}>
        <label class="field"><span>نوع معامله</span><select name="kind">${opt('spot','اسپات • خرید نقدی',p.kind)}${opt('linear','فیوچرز خطی USDT-M',p.kind)}</select></label>
        <label class="field"><span>صرافی / قیمت مرجع</span><select name="venue">${opt('binance','Binance • قیمت همین صرافی',p.venue)}${opt('truetrade','TrueTrade • قیمت مرجع Binance',p.venue)}</select></label></div>
@@ -312,7 +349,13 @@
       setTimeout(()=>{if(document.contains(form)){getPrice();getInstrument();getConversion();}},50);
    }
    const p=snapshot(form),out=document.getElementById('qlot-result');if(!out)return;
-   const amount=n(p.capital)*n(p.riskPercent)/100;
+   let amount=n(p.capital)*n(p.riskPercent)/100;
+   if(isProp(p)){
+     const open=n(p.propOpenRisk);const reserved=Number.isFinite(open)&&open>=0?open:0;
+     for(const key of ['propDailyRemaining','propOverallRemaining']){
+       const raw=p[key];if(raw!==''&&raw!==undefined&&raw!==null){const x=n(raw);if(Number.isFinite(x)&&x>=0)amount=Math.min(amount,Math.max(0,x-reserved));}
+     }
+   }
    const cap=document.getElementById('qlot-risk-cap');if(cap)cap.textContent=good(amount)?fmtMoney(amount,p.currency):'—';
    const st=document.getElementById('qlot-auto-state');if(st)st.textContent=quote&&M()?.isFresh(quote)?'● به‌روزرسانی خودکار روشن':'○ قیمت زنده تأیید نشده';
    showQuote(form);
@@ -351,7 +394,11 @@
        if(f.elements.mode.value==='crypto'){f.elements.leverage.value=f.elements.kind.value==='spot'?'1':'10';f.elements.feeOpen.value=f.elements.kind.value==='spot'?'0.10':'0.04';f.elements.feeClose.value=f.elements.kind.value==='spot'?'0.10':'0.04'}
        resetMarket(f,{resetValues:true});return;
      }
-     if(k==='broker'){f.elements.contractConfirmed.checked=false;save(f);paint();return;}
+     if(k==='broker'){
+       applyFxPreset(f);f.elements.fee.value='0';f.elements.leverage.value='100';
+       for(const key of ['propDailyRemaining','propOverallRemaining','propOpenRisk'])f.elements[key].value='';
+       setMode(f,true);save(f);paint();return;
+     }
      if(k==='venue' && f.elements.venue.value==='truetrade' && f.elements.kind.value==='spot'){f.elements.kind.value='linear';f.elements.leverage.value='10';f.elements.feeOpen.value='0.04';f.elements.feeClose.value='0.04';}
      if(['venue','source'].includes(k)){resetMarket(f,{resetValues:false});return;}
      if(k==='currency'){conversion=null;f.elements.conversion.value='';save(f);paint();getConversion();return;}
