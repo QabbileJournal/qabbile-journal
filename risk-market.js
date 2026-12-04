@@ -63,7 +63,8 @@
        return parseTwelve(await json('https://api.twelvedata.com/quote?symbol='+encodeURIComponent(pair)+'&apikey='+encodeURIComponent(apiKey.trim()),signal),s,receivedAt());
      }
      if(['XAUUSD','XAGUSD'].includes(s))return parseGold(await json('https://api.gold-api.com/price/'+(s==='XAUUSD'?'XAU':'XAG'),signal),s,receivedAt());
-     return parseKraken(await json('https://api.kraken.com/0/public/Ticker?pair='+encodeURIComponent(s.replace(/^BTC/,'XBT')),signal),s,receivedAt());
+     const quote=parseKraken(await json('https://api.kraken.com/0/public/Ticker?pair='+encodeURIComponent(s.replace(/^BTC/,'XBT')),signal),s,receivedAt());
+     quote.kind='forex';quote.source='Kraken FX reference';quote.venueExact=false;return quote;
    }
    if(source==='kraken' && kind==='spot')return parseKraken(await json('https://api.kraken.com/0/public/Ticker?pair='+encodeURIComponent(s.replace(/^BTC/,'XBT')),signal),s,receivedAt());
    if(source==='coinbase' && kind==='spot'){
