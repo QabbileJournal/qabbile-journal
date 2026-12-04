@@ -1,4 +1,4 @@
-/* QABBILE Market Watch v5 – same public quote engine as risk calculator.
+/* QABBILE Market Watch v6 – same public quote engine as risk calculator.
  * Venue reference != broker executable price. No fabricated changes or candles.
  * State is in memory only; never writes journal trades or credentials. */
 (function(root){
@@ -58,19 +58,13 @@
  }
  function overviewHTML(){
   selection();const row=getRow(state.selected),symbol=row?.[0]||'',q=latest(symbol),err=errorFor(symbol),isFresh=fresh(q);
-  const observations=state.observations.get(key(state.market,state.kind,symbol))||[];
-  let svg='';if(observations.length>=2){
-   const vals=observations.map(p=>p.value);let lo=Math.min(...vals),hi=Math.max(...vals);const margin=(hi-lo)*.12||Math.abs(lo)*.00001||1;lo-=margin;hi+=margin;
-   const points=vals.map((v,i)=>`${(i/(vals.length-1)*440).toFixed(2)},${(92-(v-lo)/(hi-lo)*82).toFixed(2)}`).join(' ');
-   svg=`<svg class="mw-spark" viewBox="0 0 440 100" role="img" aria-label="تغییرات ثبت‌شده فقط از هنگام بازشدن رصد بازار"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  }
   const source=q?esc(quoteLabel(q)):'نامشخص';
   const hasBA=q&&Number.isFinite(q.bid)&&Number.isFinite(q.ask);
   const spread=hasBA?format(q.ask-q.bid):'—';
   return `<div class="mw-focus-head"><div><small>SELECTED INSTRUMENT / ${state.market==='crypto'?'CRYPTO':'FOREX'}</small><h2 dir="ltr">${esc(symbol)}</h2><p>${esc(row?.[1]||'—')} · ${state.market==='crypto'?(state.kind==='spot'?'اسپات':'فیوچرز خطی USDT'):'فارکس و فلزات'}</p></div><div class="mw-focus-status" data-state="${isFresh&&!err?'updated':err?'error':'old'}">${isFresh&&!err?'● دریافت اخیر':err?'● خطا در به‌روزرسانی':q?'● قیمت قدیمی':'● منتظر دریافت'}</div></div>
    <div class="mw-large-price" dir="ltr">${q?format(q.last):'—'}</div>
    <div class="mw-detail-grid"><div><small>Bid / فروش</small><b dir="ltr">${hasBA?format(q.bid):'ناموجود'}</b></div><div><small>Ask / خرید</small><b dir="ltr">${hasBA?format(q.ask):'ناموجود'}</b></div><div><small>اسپرد قیمت</small><b dir="ltr">${spread}</b></div></div>
-   <div class="mw-spark-area">${svg||'<span>پس از چند نوبت دریافت، تغییرات کوتاه‌مدت همین جلسه نمایش داده می‌شود.</span>'}<small>نمودار فقط از قیمت‌های دریافت‌شده در این جلسه ساخته می‌شود؛ کندل تاریخی یا تغییر ۲۴ساعته نیست.</small></div>
+   <div id="mw-chart-slot"><section class="mw-chart-panel" id="mw-chart-panel" aria-label="نمودار حرفه‌ای کندلی"></section></div>
    <div class="mw-meta"><span>منبع: <b>${source}</b></span><span>دریافت در مرورگر: <b>${q?faTime(q.receivedAt):'—'}</b></span><span>زمان تیک منبع: <b>${q?.marketTime?faTime(q.marketTime):'اعلام نشده'}</b></span></div>
    ${err?`<div class="mw-inline-error" role="status">آخرین خطا: ${esc(err)}</div>`:''}`;
  }
@@ -90,13 +84,26 @@
  function repaint(){
   if(!active||!byId('mw-root'))return;
   const grid=byId('mw-grid'),focus=byId('mw-focus'),status=byId('mw-live-status');
-  if(grid)grid.innerHTML=cardsHTML();if(focus)focus.innerHTML=overviewHTML();
+  if(grid)grid.innerHTML=cardsHTML();
+  if(focus){
+   const chartPanel=focus.querySelector('#mw-chart-panel');
+   // Keep the interactive canvas alive across quote-grid repaints (no event leaks or lost zoom).
+   if(chartPanel)chartPanel.remove();
+   focus.innerHTML=overviewHTML();
+   const slot=focus.querySelector('#mw-chart-slot');
+   if(chartPanel && slot){slot.replaceWith(chartPanel)}
+   else if(slot){
+    const panel=slot.querySelector('#mw-chart-panel');
+    window.QabbileMarketChart?.mount?.(panel,{market:state.market,kind:state.kind,symbol:state.selected,source:state.source,apiKey:state.apiKey});
+   }
+   if(chartPanel)window.QabbileMarketChart?.refreshConfig?.({market:state.market,kind:state.kind,symbol:state.selected,source:state.source,apiKey:state.apiKey});
+  }
   if(status){const count=marketCatalog(state.market).filter(s=>fresh(latest(s))&&!errorFor(s)).length;status.textContent=(busy?'● در حال دریافت قیمت…':`● ${count} نماد با دریافت اخیر`)+` · بازبینی هر ${currentInterval()/1000} ثانیه`+(state.updated?' · '+faTime(state.updated):'');}
  }
  function currentInterval(){return state.market==='forex'&&state.source==='twelvedata'?300000:INTERVAL[state.market];}
  function setTimer(){if(timer)clearInterval(timer);timer=setInterval(()=>{if(active&&!document.hidden)refresh()},currentInterval());}
  function stopRequests(){generation++;if(batchController)batchController.abort();batchController=null;busy=false;}
- function pause(){active=false;if(timer){clearInterval(timer);timer=null;}stopRequests();}
+ function pause(){active=false;if(timer){clearInterval(timer);timer=null;}stopRequests();root.QabbileMarketChart?.stop?.();}
  function mount(){pause();active=true;selection();subscribe();repaint();setTimer();refresh();}
  function switchMarket(market){if(!Object.hasOwn(CATALOG,market)||state.market===market)return;pause();state.market=market;state.search='';state.selected=CATALOG[market][0][0];state.updated=0;const section=byId('mw-root');if(section){section.outerHTML=render();mount();}}
  function switchKind(kind){if(state.market!=='crypto'||!['spot','linear'].includes(kind)||state.kind===kind)return;pause();state.kind=kind;state.updated=0;const section=byId('mw-root');if(section){section.outerHTML=render();mount();}}
